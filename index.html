@@ -3,24 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Assistant</title>
+  <title>JARVIS AI</title>
   <style>
     :root {
       --bg: #000000;
-      --surface: #111118;
-      --border: #242433;
-      --accent: #00d2ff;
+      --surface: #0b0c13;
+      --border: #171d2e;
+      --accent: #00f0ff;
       --accent2: #007aff;
       --text: #f5f5f7;
       --muted: #8e8e93;
-      --danger: #ff453a;
+      --danger: #ff3b30;
       --ok: #30d158;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; min-height: 100%; width: 100%;
-      background: var(--bg); color: var(--text);
+      background: radial-gradient(circle at 50% 42%, #061322 0%, #000000 58%);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      overflow-x: hidden;
     }
     button { font-family: inherit; touch-action: manipulation; }
     .app {
@@ -32,76 +34,185 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       flex-shrink: 0;
     }
-    .brand { font-size: 18px; font-weight: 800; }
-    .brand span { color: var(--accent); }
+    .brand { font-size: 20px; font-weight: 900; letter-spacing: 2px; display: flex; align-items: center; gap: 8px; }
+    .brand span {
+      background: linear-gradient(90deg, #e0fbff, #00e5ff, #6b8cff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
     .pill-btn {
-      background: var(--surface); border: 1px solid var(--border);
+      background: rgba(15, 20, 32, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       color: var(--text); border-radius: 999px;
       padding: 8px 14px; font-size: 13px; font-weight: 600;
-      cursor: pointer;
+      cursor: pointer; backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
     }
     .pill-btn.active {
       border-color: var(--accent); color: var(--accent);
-      background: rgba(0, 210, 255, 0.14);
+      background: rgba(0, 240, 255, 0.14);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
     }
     .center {
       flex: 1; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 14px; text-align: center; padding: 8px 0;
+      gap: 20px; text-align: center; padding: 8px 0;
     }
-    .robot-wrap {
-      position: relative; width: 190px; height: 190px;
+
+    /* Realistic 3D Liquid Glass Orb */
+    .core-wrap {
+      position: relative; width: 220px; height: 220px;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; border: none; background: transparent;
+      cursor: pointer; border: none; background: transparent; outline: none;
+      border-radius: 50%;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .ring {
-      position: absolute; inset: 4px; border-radius: 50%;
-      border: 2px solid rgba(0, 210, 255, 0.22);
+    .core-wrap:active { transform: scale(0.93); }
+
+    .orb-aura {
+      position: absolute; inset: -16px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 210, 255, 0.42) 0%, rgba(108, 60, 255, 0.18) 42%, transparent 72%);
+      filter: blur(22px);
+      animation: auraBreathe 4s ease-in-out infinite;
       pointer-events: none;
     }
-    .robot-wrap.listening .ring {
-      border-color: #ff453a;
-      animation: ringPulse 1s infinite ease-in-out;
+
+    .orb-shell {
+      position: relative; width: 176px; height: 176px; border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.52) 0%, rgba(180, 245, 255, 0.14) 18%, rgba(8, 30, 62, 0.65) 55%, rgba(2, 6, 18, 0.96) 100%);
+      box-shadow:
+        inset 0 18px 34px rgba(255, 255, 255, 0.35),
+        inset 0 -20px 38px rgba(0, 140, 255, 0.55),
+        inset 12px 0 28px rgba(155, 89, 255, 0.35),
+        0 0 38px rgba(0, 210, 255, 0.35),
+        0 20px 55px rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(180, 245, 255, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      animation: orbMorph 7s ease-in-out infinite;
     }
-    .robot-wrap.thinking .ring {
-      border-color: #bf5af2;
-      animation: spin 1.4s infinite linear;
+
+    .orb-plasma {
+      position: absolute; inset: -30%;
+      background:
+        conic-gradient(from 0deg, transparent 0%, rgba(0, 240, 255, 0.72) 22%, rgba(138, 92, 255, 0.75) 48%, rgba(0, 122, 255, 0.68) 76%, transparent 100%);
+      filter: blur(18px);
+      mix-blend-mode: screen;
+      animation: spinSlow 9s linear infinite;
     }
-    @keyframes ringPulse {
-      0%, 100% { transform: scale(0.97); opacity: 0.9; }
-      50% { transform: scale(1.06); opacity: 0.4; }
+
+    .orb-core {
+      position: absolute; top: 50%; left: 50%;
+      width: 68px; height: 68px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #9df7ff 28%, rgba(0, 195, 255, 0.85) 55%, rgba(0, 90, 255, 0) 78%);
+      filter: blur(2px);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.95);
+      animation: corePulse 2.8s ease-in-out infinite;
     }
-    @keyframes spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+
+    .orb-specular {
+      position: absolute; top: 14px; left: 26px;
+      width: 82px; height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(-22deg);
+      filter: blur(2px);
+      pointer-events: none;
     }
-    .robot-svg {
-      width: 156px; height: 156px;
-      animation: floatY 2.8s ease-in-out infinite;
+
+    .orb-rim {
+      position: absolute; bottom: 10px; right: 20px;
+      width: 74px; height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.65) 0%, transparent 75%);
+      transform: rotate(-18deg);
+      filter: blur(6px);
+      pointer-events: none;
     }
-    @keyframes floatY {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
+
+    /* States */
+    .core-wrap.listening .orb-aura {
+      background: radial-gradient(circle, rgba(255, 59, 48, 0.62) 0%, rgba(255, 110, 64, 0.25) 45%, transparent 74%);
+      animation: auraFast 0.9s ease-in-out infinite;
     }
-    .arm-r {
-      transform-origin: 90px 64px;
-      transition: transform 0.2s ease;
+    .core-wrap.listening .orb-shell {
+      border-color: rgba(255, 140, 130, 0.75);
+      box-shadow:
+        inset 0 18px 34px rgba(255, 210, 200, 0.4),
+        inset 0 -20px 38px rgba(255, 59, 48, 0.68),
+        0 0 46px rgba(255, 59, 48, 0.6);
+      animation: orbMorphFast 2.2s ease-in-out infinite;
     }
-    .robot-wrap.wave .arm-r {
-      animation: waveAnim 1.1s ease-in-out 2;
+    .core-wrap.listening .orb-core {
+      background: radial-gradient(circle, #ffffff 0%, #ffb4ab 30%, rgba(255, 59, 48, 0.9) 58%, transparent 80%);
+      box-shadow: 0 0 36px rgba(255, 59, 48, 0.95);
     }
-    @keyframes waveAnim {
-      0%, 100% { transform: rotate(0deg); }
-      30% { transform: rotate(-55deg); }
-      65% { transform: rotate(-15deg); }
+
+    .core-wrap.thinking .orb-aura {
+      background: radial-gradient(circle, rgba(191, 90, 242, 0.6) 0%, rgba(0, 210, 255, 0.28) 48%, transparent 74%);
     }
+    .core-wrap.thinking .orb-plasma { animation: spinSlow 2.1s linear infinite; }
+    .core-wrap.thinking .orb-shell {
+      animation: orbMorphFast 1.8s ease-in-out infinite;
+      border-color: rgba(215, 165, 255, 0.75);
+    }
+
+    .core-wrap.speaking .orb-shell {
+      animation: orbSpeak 0.65s ease-in-out infinite alternate;
+      box-shadow:
+        inset 0 18px 34px rgba(255, 255, 255, 0.5),
+        inset 0 -20px 42px rgba(0, 229, 255, 0.8),
+        0 0 58px rgba(0, 240, 255, 0.72);
+    }
+    .core-wrap.speaking .orb-core { animation: coreSpeak 0.45s ease-in-out infinite alternate; }
+
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes auraBreathe {
+      0%, 100% { transform: scale(0.96); opacity: 0.8; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes auraFast {
+      0%, 100% { transform: scale(0.98); opacity: 0.85; }
+      50% { transform: scale(1.16); opacity: 1; }
+    }
+    @keyframes corePulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.94); }
+      50% { transform: translate(-50%, -50%) scale(1.08); }
+    }
+    @keyframes coreSpeak {
+      from { transform: translate(-50%, -50%) scale(0.92); }
+      to { transform: translate(-50%, -50%) scale(1.26); }
+    }
+    @keyframes orbMorph {
+      0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+      33% { border-radius: 53% 47% 52% 48% / 48% 53% 47% 52%; }
+      66% { border-radius: 48% 52% 47% 53% / 52% 48% 53% 47%; }
+    }
+    @keyframes orbMorphFast {
+      0%, 100% { border-radius: 54% 46% 52% 48% / 46% 54% 48% 52%; transform: scale(1); }
+      50% { border-radius: 46% 54% 47% 53% / 54% 46% 53% 47%; transform: scale(1.05); }
+    }
+    @keyframes orbSpeak {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
     .status {
       font-size: 12px; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 1px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700;
     }
     .reply {
       font-size: 15px; color: var(--text);
-      background: var(--surface); border: 1px solid var(--border);
+      background: rgba(12, 16, 26, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-radius: 16px; padding: 14px 16px;
       max-width: 680px; width: 100%; text-align: left;
       line-height: 1.5; display: none; word-break: break-word;
@@ -123,16 +234,15 @@
     }
     .error-box.show { display: block; }
     .bottom { flex-shrink: 0; }
-    .quick {
-      display: flex; flex-wrap: wrap; gap: 8px;
-      justify-content: center; margin-bottom: 10px;
-    }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
     .input-bar { display: flex; gap: 8px; }
     .input-bar input {
-      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      flex: 1; background: rgba(12, 16, 26, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       color: var(--text); border-radius: 999px; padding: 12px 16px;
       font-size: 16px; outline: none;
     }
+    .input-bar input:focus { border-color: var(--accent); }
     .send-btn {
       background: var(--accent2); color: #fff; border: none;
       border-radius: 999px; padding: 12px 18px; font-size: 15px;
@@ -161,9 +271,9 @@
 <body>
   <div id="settingsModal" class="modal">
     <div class="modal-card">
-      <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
+      <div style="font-size:17px;font-weight:700;">JARVIS API Settings</div>
       <div style="font-size:13px;color:#8e8e93;">
-        Yangi loyiha uchun olingan <code>AIza...</code> kalit faqat shu qurilmada saqlanadi.
+        <code>AIza...</code> kalit faqat shu qurilmada saqlanadi.
       </div>
       <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
       <div id="keyStatus" class="badge-no">API kalit ulanmagan</div>
@@ -177,36 +287,26 @@
 
   <div class="app">
     <div class="topbar">
-      <div class="brand">🤖 <span>AI Assistant</span></div>
+      <div class="brand"><span>JARVIS</span></div>
       <div style="display:flex;gap:8px;">
+        <button id="stopSpeakBtn" type="button" class="pill-btn">⏹ Jim</button>
         <button id="speakTestBtn" type="button" class="pill-btn">🔊 Ovoz</button>
-        <button id="settingsBtn" type="button" class="pill-btn">⚙️ API Key</button>
+        <button id="settingsBtn" type="button" class="pill-btn">⚙️ API</button>
       </div>
     </div>
 
     <div class="center">
-      <button id="robotBtn" type="button" class="robot-wrap" aria-label="Gapirish">
-        <div class="ring"></div>
-        <svg class="robot-svg" viewBox="0 0 120 120">
-          <line x1="60" y1="18" x2="60" y2="8" stroke="#00d2ff" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="60" cy="7" r="4" fill="#00ffff"/>
-          <rect x="30" y="18" width="60" height="42" rx="18" fill="#e6f4f9" stroke="#00d2ff" stroke-width="2"/>
-          <rect x="37" y="25" width="46" height="27" rx="11" fill="#0b131e"/>
-          <circle cx="50" cy="38" r="5" fill="#00e5ff"/>
-          <circle cx="70" cy="38" r="5" fill="#00e5ff"/>
-          <path d="M52 46 Q60 51 68 46" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
-          <rect x="38" y="64" width="44" height="32" rx="14" fill="#dcebf2" stroke="#00d2ff" stroke-width="2"/>
-          <rect x="50" y="74" width="20" height="8" rx="4" fill="#00d2ff"/>
-          <rect x="20" y="64" width="12" height="24" rx="6" fill="#cde3ed"/>
-          <g class="arm-r">
-            <rect x="88" y="60" width="12" height="26" rx="6" fill="#cde3ed"/>
-            <circle cx="94" cy="58" r="5" fill="#00e5ff"/>
-          </g>
-          <ellipse cx="60" cy="105" rx="18" ry="5" fill="rgba(0,210,255,0.45)"/>
-        </svg>
+      <button id="robotBtn" class="core-wrap" aria-label="JARVISni faollashtirish">
+        <div class="orb-aura"></div>
+        <div class="orb-shell">
+          <div class="orb-plasma"></div>
+          <div class="orb-core"></div>
+          <div class="orb-specular"></div>
+          <div class="orb-rim"></div>
+        </div>
       </button>
 
-      <div id="status" class="status">Robotni bosing va gapiring</div>
+      <div id="status" class="status">JARVIS tayyor • bosing va gapiring</div>
       <div id="reply" class="reply"></div>
       <div id="errorBox" class="error-box"></div>
     </div>
@@ -220,7 +320,7 @@
         <button type="button" class="pill-btn" data-url="https://chatgpt.com">ChatGPT</button>
       </div>
       <div class="input-bar">
-        <input id="textInput" type="text" placeholder="Salom deb yozing yoki savol bering..." />
+        <input id="textInput" type="text" placeholder="Salom JARVIS deb yozing..." />
         <button id="sendBtn" type="button" class="send-btn">Send</button>
       </div>
     </div>
@@ -234,6 +334,7 @@
       const errorBox = document.getElementById('errorBox');
       const textInput = document.getElementById('textInput');
       const sendBtn = document.getElementById('sendBtn');
+      const stopSpeakBtn = document.getElementById('stopSpeakBtn');
       const speakTestBtn = document.getElementById('speakTestBtn');
       const settingsBtn = document.getElementById('settingsBtn');
       const settingsModal = document.getElementById('settingsModal');
@@ -247,8 +348,9 @@
       let audioChunks = [];
       let stream = null;
       let isRecording = false;
-      let currentUtterance = null;
       let voicesCache = [];
+      let speechWatchdog = null;
+      let speechToken = 0;
 
       window.onerror = (msg, src, line) => showError('JS', msg + (line ? ' :' + line : ''));
       window.addEventListener('unhandledrejection', e => {
@@ -264,12 +366,6 @@
         errorBox.textContent = '';
         errorBox.classList.remove('show');
       }
-      function waveRobot() {
-        robotBtn.classList.remove('wave');
-        void robotBtn.offsetWidth;
-        robotBtn.classList.add('wave');
-        setTimeout(() => robotBtn.classList.remove('wave'), 2300);
-      }
 
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
@@ -280,70 +376,117 @@
         window.speechSynthesis.onvoiceschanged = loadVoices;
       }
 
-      function speakText(text) {
-        const clean = String(text || '').replace(/[^\p{L}\p{N}\s.,!?-]/gu, '').trim();
-        if (!clean) return;
+      function cleanForSpeech(text) {
+        return String(text || '')
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/[*_`#~>-]+/g, ' ')
+          .replace(/https?:\/\/\S+/g, ' ')
+          .replace(/[^\p{L}\p{N}\s.,!?:;-]/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
 
+      function splitSentences(text) {
+        const parts = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+        const chunks = [];
+        for (const p of parts) {
+          const s = p.trim();
+          if (!s) continue;
+          if (s.length <= 180) { chunks.push(s); continue; }
+          const words = s.split(/\s+/);
+          let cur = '';
+          for (const w of words) {
+            if ((cur + ' ' + w).trim().length > 180) { chunks.push(cur.trim()); cur = w; }
+            else cur = (cur + ' ' + w).trim();
+          }
+          if (cur) chunks.push(cur);
+        }
+        return chunks;
+      }
+
+      function pickVoice(text) {
+        if (!voicesCache.length) loadVoices();
+        const isRu = /[а-яё]/i.test(text);
+        const isEn = /[a-z]{3,}/i.test(text) && !/salom|rahmat|qalay|nima|qanday|tayyorman|jarvis/i.test(text);
+        const prefs = isRu ? ['ru'] : (isEn ? ['en'] : ['uz', 'tr', 'ru', 'en']);
+        for (const pref of prefs) {
+          const localMatch = voicesCache.find(v => (v.lang || '').toLowerCase().startsWith(pref) && v.localService);
+          if (localMatch) return localMatch;
+          const anyMatch = voicesCache.find(v => (v.lang || '').toLowerCase().startsWith(pref));
+          if (anyMatch) return anyMatch;
+        }
+        return voicesCache[0] || null;
+      }
+
+      function stopSpeaking() {
+        speechToken++;
+        if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        robotBtn.classList.remove('speaking');
+        if (!isRecording) statusEl.textContent = 'JARVIS tayyor • bosing va gapiring';
+      }
+
+      function speakText(text) {
+        const cleaned = cleanForSpeech(text);
+        if (!cleaned) return;
         if (!('speechSynthesis' in window)) {
-          showError('TTS', 'speechSynthesis umuman yo‘q (iOS/brauzer cheklovi)');
+          showError('TTS', 'speechSynthesis mavjud emas');
           return;
         }
+        stopSpeaking();
+        const token = speechToken;
+        const synth = window.speechSynthesis;
+        const chunks = splitSentences(cleaned);
+        const chosen = pickVoice(cleaned);
+        let idx = 0;
 
-        try {
-          const synth = window.speechSynthesis;
-          const voices = synth.getVoices() || voicesCache || [];
-          synth.cancel();
+        function playNext() {
+          if (token !== speechToken) return;
+          if (idx >= chunks.length) { stopSpeaking(); return; }
+          const chunk = chunks[idx++];
+          const u = new SpeechSynthesisUtterance(chunk);
+          if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
+          else { u.lang = /[а-яё]/i.test(chunk) ? 'ru-RU' : 'en-US'; }
+          u.volume = 1; u.rate = 0.98; u.pitch = 1.02;
 
-          const isRu = /[а-яё]/i.test(clean);
-          const isEn = /[a-z]{3,}/i.test(clean) && !/salom|rahmat|qalay|nima|qanday|tayyorman/i.test(clean);
+          let finished = false;
+          const finishChunk = () => {
+            if (finished || token !== speechToken) return;
+            finished = true;
+            if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+            playNext();
+          };
 
-          const u = new SpeechSynthesisUtterance(clean);
-          const targetPrefix = isRu ? 'ru' : (isEn ? 'en' : 'uz');
-          const chosen =
-            voices.find(v => (v.lang || '').toLowerCase().startsWith(targetPrefix)) ||
-            voices.find(v => (v.lang || '').toLowerCase().startsWith('en')) ||
-            voices[0] ||
-            null;
-
-          if (chosen) {
-            u.voice = chosen;
-            u.lang = chosen.lang;
-          } else {
-            u.lang = isRu ? 'ru-RU' : 'en-US';
-          }
-
-          u.volume = 1;
-          u.rate = 1;
-          u.pitch = 1.05;
-
-          let started = false;
           u.onstart = () => {
-            started = true;
-            statusEl.textContent = 'Gapiryapti...';
+            if (token !== speechToken) return;
+            robotBtn.classList.add('speaking');
+            statusEl.textContent = 'JARVIS gapirmoqda...';
             clearError();
           };
-          u.onend = () => {
-            statusEl.textContent = 'Robotni bosing va gapiring';
-          };
+          u.onend = finishChunk;
           u.onerror = e => {
-            showError('TTS', (e && e.error) ? e.error : 'iPad TTS blokladi');
+            if (token !== speechToken) return;
+            if (e && e.error && e.error !== 'interrupted' && e.error !== 'canceled') {
+              showError('TTS', e.error);
+            }
+            finishChunk();
           };
 
-          currentUtterance = u;
-          synth.resume();
-          synth.speak(u);
-
-          setTimeout(() => {
-            if (!started && !synth.speaking) {
-              showError(
-                'TTS',
-                'Ovoz chiqmadi (voices=' + voices.length + '). iPad Settings > Accessibility > Spoken Content tekshiring.'
-              );
-            }
-          }, 900);
-        } catch (err) {
-          showError('TTS', err.message || String(err));
+          try {
+            synth.resume();
+            synth.speak(u);
+            const approxMs = Math.max(2500, chunk.length * 95 + 1500);
+            speechWatchdog = setTimeout(() => {
+              if (!synth.speaking && !synth.pending) finishChunk();
+            }, approxMs);
+          } catch (err) {
+            showError('TTS', err.message || String(err));
+            stopSpeaking();
+          }
         }
+        playNext();
       }
 
       function detectUrl(text) {
@@ -369,7 +512,6 @@
           replyEl.appendChild(a);
         }
         replyEl.classList.add('show');
-        if (/salom|hello|привет/i.test(text)) waveRobot();
         speakText(text);
       }
 
@@ -384,12 +526,12 @@
       }
       updateKeyStatus();
 
+      stopSpeakBtn.onclick = stopSpeaking;
       speakTestBtn.onclick = () => {
         clearError();
-        waveRobot();
-        speakText('Salom! Men tayyorman.');
+        loadVoices();
+        speakText('Salom! Men JARVIS. Realistik ovoz va yadro tayyor.');
       };
-
       settingsBtn.onclick = () => { apiKeyInput.value = getKey(); updateKeyStatus(); settingsModal.classList.add('show'); };
       closeSettingsBtn.onclick = () => settingsModal.classList.remove('show');
       saveKeyBtn.onclick = () => {
@@ -397,7 +539,7 @@
           const v = apiKeyInput.value.trim();
           if (v) localStorage.setItem('gemini_api_key', v); else localStorage.removeItem('gemini_api_key');
           updateKeyStatus(); settingsModal.classList.remove('show'); clearError();
-          showReply('Salom! Tayyorman 🤖'); waveRobot();
+          showReply('Salom! JARVIS tizimi tayyor.');
         } catch (e) { showError('STORAGE', e.message); }
       };
       clearKeyBtn.onclick = () => { try { localStorage.removeItem('gemini_api_key'); } catch (_) {} apiKeyInput.value = ''; updateKeyStatus(); };
@@ -409,10 +551,11 @@
       async function callGemini(parts) {
         clearError();
         const key = getKey();
-        if (!key) { showError('API KEY', '⚙️ API Key tugmasini bosib yangi kalitni kiriting.'); return; }
+        if (!key) { showError('API KEY', '⚙️ API tugmasini bosib kalit kiriting.'); return; }
+        stopSpeaking();
         robotBtn.classList.remove('listening');
         robotBtn.classList.add('thinking');
-        statusEl.textContent = 'O‘ylamoqda...';
+        statusEl.textContent = 'JARVIS o‘ylamoqda...';
 
         const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
         const errs = [];
@@ -440,14 +583,17 @@
           showError('NETWORK', e.message);
         } finally {
           robotBtn.classList.remove('thinking');
-          statusEl.textContent = 'Robotni bosing va gapiring';
+          if (!robotBtn.classList.contains('speaking')) {
+            statusEl.textContent = 'JARVIS tayyor • bosing va gapiring';
+          }
         }
       }
 
       async function startRec() {
         clearError();
+        stopSpeaking();
         const key = getKey();
-        if (!key) { showError('API KEY', 'Avval ⚙️ API Key tugmasidan kalit kiriting.'); return; }
+        if (!key) { showError('API KEY', 'Avval ⚙️ API tugmasidan kalit kiriting.'); return; }
         if (!navigator.mediaDevices?.getUserMedia) { showError('MIC', 'Mikrofon qo‘llab-quvvatlanmaydi'); return; }
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -464,7 +610,7 @@
               const b64 = String(reader.result || '').split(',')[1];
               if (!b64) { showError('AUDIO', 'Audio o‘qilmadi'); return; }
               callGemini([
-                { text: "Foydalanuvchi o'zbek, rus yoki ingliz tilida gapirdi. Qisqa (1-2 gap) va samimiy javob bering. Salom bersa, salomlashing." },
+                { text: "Sen JARVIS nomli sun'iy intellektsan. Foydalanuvchi o'zbek, rus yoki ingliz tilida gapirdi. Qisqa (1-2 gap), tabiiy va ravon javob ber. Belgilar ishlatma." },
                 { inline_data: { mime_type: type.split(';')[0], data: b64 } }
               ]);
             };
@@ -488,12 +634,10 @@
         const v = textInput.value.trim();
         if (!v) return;
         textInput.value = '';
-        if (/salom|hello|привет/i.test(v)) waveRobot();
-        callGemini([{ text: v }]);
+        callGemini([{ text: "Sen JARVIS nomli sun'iy intellektsan. Qisqa va tabiiy javob ber: " + v }]);
       }
       sendBtn.onclick = sendText;
       textInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
-      setTimeout(waveRobot, 800);
     })();
   </script>
 </body>
