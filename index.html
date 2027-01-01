@@ -357,4 +357,53 @@
         clearError();
         const key = getKey();
         if (!key) { showError('API KEY', 'Avval ⚙️ API Key tugmasidan kalit kiriting.'); return; }
-        if (!navigator.mediaDevices?.getUserMedia) {
+        if (!navigator.mediaDevices?.getUserMedia) { showError('MIC', 'Mikrofon qo‘llab-quvvatlanmaydi'); return; }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+            const type = mediaRecorder?.mimeType || 'audio/mp4';
+            const blob = new Blob(audioChunks, { type });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const b64 = String(reader.result || '').split(',')[1];
+              if (!b64) { showError('AUDIO', 'Audio o‘qilmadi'); return; }
+              callGemini([
+                { text: "Foydalanuvchi o'zbek, rus yoki ingliz tilida gapirdi. Qisqa (1-2 gap) va samimiy javob bering. Salom bersa, salomlashing." },
+                { inline_data: { mime_type: type.split(';')[0], data: b64 } }
+              ]);
+            };
+            reader.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          robotBtn.classList.add('listening');
+          statusEl.textContent = 'Eshitmoqdaman... to‘xtatish uchun yana bosing';
+        } catch (e) { showError('MIC ERROR', e.message); }
+      }
+
+      function stopRec() {
+        isRecording = false;
+        robotBtn.classList.remove('listening');
+        try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch (e) { showError('STOP', e.message); }
+      }
+
+      robotBtn.onclick = () => (isRecording ? stopRec() : startRec());
+      function sendText() {
+        const v = textInput.value.trim();
+        if (!v) return;
+        textInput.value = '';
+        if (/salom|hello|привет/i.test(v)) waveRobot();
+        callGemini([{ text: v }]);
+      }
+      sendBtn.onclick = sendText;
+      textInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+      setTimeout(waveRobot, 800);
+    })();
+  </script>
+</body>
+</html>
