@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,8 +7,8 @@
   <style>
     :root {
       --bg: #000000;
-      --surface: #0e0e12;
-      --border: #22222a;
+      --surface: #0e0e14;
+      --border: #1f1f2a;
       --accent: #00d2ff;
       --accent2: #007aff;
       --text: #f5f5f7;
@@ -23,101 +23,170 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
       overflow: hidden;
     }
+    button { font-family: inherit; touch-action: manipulation; }
     .app {
-      display: flex; flex-direction: column; height: 100dvh; padding: 16px;
-      justify-content: space-between;
+      display: flex; flex-direction: column;
+      height: 100dvh; padding: 14px 16px;
+      justify-content: space-between; gap: 10px;
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
     .brand span { color: var(--accent); }
     .controls { display: flex; align-items: center; gap: 8px; }
     .pill-btn {
       background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); border-radius: 999px; padding: 7px 12px;
-      font-size: 12px; font-weight: 600; cursor: pointer;
+      color: var(--text); border-radius: 999px;
+      padding: 8px 13px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
     }
+    .pill-btn:active { transform: scale(0.95); }
     .pill-btn.active {
       border-color: var(--accent); color: var(--accent);
       background: rgba(0, 210, 255, 0.12);
     }
     .center {
       flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 20px;
-      text-align: center; padding: 0 12px; overflow-y: auto;
+      align-items: center; justify-content: center;
+      gap: 12px; text-align: center;
+      padding: 6px; overflow-y: auto;
     }
-    .orb-wrap {
-      position: relative; width: 140px; height: 140px;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+
+    /* Robot container & animations */
+    .robot-box {
+      position: relative; width: 180px; height: 180px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.2s ease;
     }
-    .orb {
-      width: 112px; height: 112px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #00d2ff, #0051ff 60%, #001133);
-      box-shadow: 0 0 35px rgba(0, 210, 255, 0.35);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    .robot-box:active { transform: scale(0.95); }
+    
+    .robot-svg {
+      width: 140px; height: 140px;
+      filter: drop-shadow(0 0 25px rgba(0, 210, 255, 0.45));
+      animation: float 3s ease-in-out infinite;
     }
-    .orb.listening {
-      animation: pulse 1.2s infinite ease-in-out;
-      box-shadow: 0 0 55px rgba(0, 210, 255, 0.75);
+
+    /* Floating */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
     }
-    .orb.thinking {
-      background: radial-gradient(circle at 30% 30%, #bf5af2, #5e5ce6 60%, #1a0033);
-      animation: pulse 0.8s infinite ease-in-out;
+
+    /* Wave hand animation */
+    .robot-svg .arm-right {
+      transform-origin: 25px 50px;
     }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.1); }
+    .robot-svg.wave .arm-right {
+      animation: waveHand 1.2s ease-in-out 2;
     }
-    .status { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-    .transcript {
-      font-size: 20px; font-weight: 500; min-height: 28px; max-width: 680px; line-height: 1.35;
+    @keyframes waveHand {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-45deg); }
+      50% { transform: rotate(-25deg); }
+      75% { transform: rotate(-45deg); }
+    }
+
+    /* Eyes animations */
+    .robot-svg .eye { fill: #00d2ff; transition: all 0.2s; }
+    .robot-svg.thinking .eye {
+      animation: eyeThink 1.2s infinite linear;
+    }
+    @keyframes eyeThink {
+      0% { transform: scaleY(1); opacity: 0.9; }
+      50% { transform: scaleY(0.1); opacity: 0.4; }
+      100% { transform: scaleY(1); opacity: 0.9; }
+    }
+    .robot-svg.listening .eye {
+      animation: eyeListen 0.6s infinite ease-in-out alternate;
+    }
+    @keyframes eyeListen {
+      from { transform: scale(1); filter: drop-shadow(0 0 8px #00d2ff); }
+      to { transform: scale(1.15); filter: drop-shadow(0 0 16px #00ffff); }
+    }
+
+    /* Listening glow ring */
+    .glow-ring {
+      position: absolute; width: 170px; height: 170px;
+      border-radius: 50%; border: 2px dashed rgba(0, 210, 255, 0);
+      transition: all 0.3s; pointer-events: none;
+    }
+    .robot-box.listening .glow-ring {
+      border-color: rgba(255, 69, 58, 0.6);
+      animation: spinRing 2.5s infinite linear;
+      box-shadow: 0 0 35px rgba(255, 69, 58, 0.25);
+    }
+    .robot-box.thinking .glow-ring {
+      border-color: rgba(191, 90, 242, 0.6);
+      animation: spinRing 1.5s infinite linear;
+      box-shadow: 0 0 35px rgba(191, 90, 242, 0.25);
+    }
+    @keyframes spinRing {
+      from { transform: rotate(0deg) scale(1); }
+      to { transform: rotate(360deg) scale(1.06); }
+    }
+
+    .status {
+      font-size: 13px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700;
     }
     .reply {
-      font-size: 15px; color: #d1d1d6; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 16px;
-      padding: 12px 16px; max-width: 680px; width: 100%; display: none;
-      text-align: left; line-height: 1.45; word-break: break-word;
+      font-size: 15px; color: #f5f5f7;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px;
+      max-width: 680px; width: 100%;
+      text-align: left; line-height: 1.5;
+      word-break: break-word; display: none;
     }
     .reply.show { display: block; }
+    .open-link {
+      display: inline-block; margin-top: 10px;
+      background: var(--accent2); color: #fff;
+      text-decoration: none; padding: 8px 14px;
+      border-radius: 999px; font-size: 13px; font-weight: 700;
+    }
+    .error-box {
+      font-size: 13px; color: #ffd4d1;
+      background: rgba(255, 69, 58, 0.16);
+      border: 1px solid rgba(255, 69, 58, 0.55);
+      border-radius: 12px; padding: 10px 14px;
+      max-width: 680px; width: 100%;
+      text-align: left; line-height: 1.4;
+      word-break: break-word; display: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .error-box.show { display: block; }
     .quick {
-      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      justify-content: center; margin-bottom: 10px;
     }
-    .input-bar {
-      display: flex; gap: 8px; align-items: center;
-    }
+    .input-bar { display: flex; gap: 8px; align-items: center; }
     .input-bar input {
       flex: 1; background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); border-radius: 999px; padding: 12px 16px; font-size: 15px; outline: none;
+      color: var(--text); border-radius: 999px;
+      padding: 12px 16px; font-size: 16px; outline: none;
     }
     .send-btn {
-      background: var(--accent2); color: #fff; border: none; border-radius: 999px;
-      padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    .overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.96);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 18px; z-index: 50; padding: 24px; text-align: center;
-    }
-    .overlay.hidden { display: none; }
-    .start-btn {
-      background: linear-gradient(135deg, #00d2ff, #007aff);
-      color: #000; border: none; border-radius: 999px;
-      padding: 18px 34px; font-size: 18px; font-weight: 800; cursor: pointer;
-      box-shadow: 0 0 30px rgba(0, 210, 255, 0.45);
+      background: var(--accent2); color: #fff; border: none;
+      border-radius: 999px; padding: 12px 18px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
     }
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
-      display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px;
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none; align-items: center; justify-content: center;
+      z-index: 120; padding: 20px;
     }
     .modal.show { display: flex; }
     .modal-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-      padding: 20px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px;
+      width: 100%; max-width: 420px;
+      display: flex; flex-direction: column; gap: 12px;
     }
     .modal-card input {
-      width: 100%; background: #000; border: 1px solid var(--border); color: var(--text);
-      padding: 12px; border-radius: 12px; font-size: 14px;
+      width: 100%; background: #000; border: 1px solid var(--border);
+      color: var(--text); padding: 12px; border-radius: 12px; font-size: 15px;
     }
     .row { display: flex; gap: 8px; justify-content: flex-end; }
     .badge-ok { color: var(--ok); font-size: 12px; }
@@ -125,355 +194,44 @@
   </style>
 </head>
 <body>
-  <div id="overlay" class="overlay">
-    <div style="font-size:26px;font-weight:800;">AI <span style="color:#00d2ff;">Assistant</span></div>
-    <div style="color:#8e8e93;max-width:340px;font-size:14px;">
-      Safari ovozli boshqaruvni yoqish uchun bitta bosing.
-    </div>
-    <button id="startBtn" class="start-btn">Start Voice Control</button>
-  </div>
-
   <div id="settingsModal" class="modal">
     <div class="modal-card">
       <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
       <div style="font-size:13px;color:#8e8e93;">
-        Kalit faqat shu iPad brauzerida (localStorage) saqlanadi, GitHub’ga ketmaydi.
+        API kalit faqat shu qurilmada (localStorage) saqlanadi.
       </div>
       <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
       <div id="keyStatus" class="badge-no">API kalit ulanmagan</div>
       <div class="row">
-        <button id="clearKeyBtn" class="pill-btn" style="color:var(--danger);">O‘chirish</button>
-        <button id="closeSettingsBtn" class="pill-btn">Yopish</button>
-        <button id="saveKeyBtn" class="send-btn" style="padding:8px 16px;font-size:13px;">Saqlash</button>
+        <button id="clearKeyBtn" type="button" class="pill-btn" style="color:var(--danger);">O‘chirish</button>
+        <button id="closeSettingsBtn" type="button" class="pill-btn">Yopish</button>
+        <button id="saveKeyBtn" type="button" class="send-btn" style="padding:8px 16px;font-size:13px;">Saqlash</button>
       </div>
     </div>
   </div>
 
   <div class="app">
     <div class="topbar">
-      <div class="brand">AI <span>Assistant</span></div>
+      <div class="brand">🤖 <span>AI Assistant</span></div>
       <div class="controls">
-        <button id="langBtn" class="pill-btn active">EN</button>
-        <button id="tabModeBtn" class="pill-btn">New Tab</button>
-        <button id="settingsBtn" class="pill-btn">⚙️</button>
+        <button id="settingsBtn" type="button" class="pill-btn">⚙️ API Key</button>
       </div>
     </div>
 
     <div class="center">
-      <div id="orbWrap" class="orb-wrap" title="Tap to speak">
-        <div id="orb" class="orb"></div>
-      </div>
-      <div id="status" class="status">Tap orb to speak</div>
-      <div id="transcript" class="transcript">Say "Open YouTube" or ask anything</div>
-      <div id="reply" class="reply"></div>
-    </div>
-
-    <div>
-      <div class="quick">
-        <button class="pill-btn" data-url="https://youtube.com">YouTube</button>
-        <button class="pill-btn" data-url="https://google.com">Google</button>
-        <button class="pill-btn" data-url="https://github.com">GitHub</button>
-        <button class="pill-btn" data-url="https://web.telegram.org">Telegram</button>
-        <button class="pill-btn" data-url="https://chatgpt.com">ChatGPT</button>
-      </div>
-      <div class="input-bar">
-        <input id="textInput" type="text" placeholder="Type command or question..." />
-        <button id="sendBtn" class="send-btn">Send</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const overlay = document.getElementById('overlay');
-    const startBtn = document.getElementById('startBtn');
-    const orb = document.getElementById('orb');
-    const orbWrap = document.getElementById('orbWrap');
-    const statusEl = document.getElementById('status');
-    const transcriptEl = document.getElementById('transcript');
-    const replyEl = document.getElementById('reply');
-    const textInput = document.getElementById('textInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const langBtn = document.getElementById('langBtn');
-    const tabModeBtn = document.getElementById('tabModeBtn');
-    const settingsBtn = document.getElementById('settingsBtn');
-    const settingsModal = document.getElementById('settingsModal');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    const keyStatus = document.getElementById('keyStatus');
-    const saveKeyBtn = document.getElementById('saveKeyBtn');
-    const clearKeyBtn = document.getElementById('clearKeyBtn');
-    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
-
-    const langs = ['en-US', 'ru-RU'];
-    let langIdx = 0;
-    let sameTab = false;
-    let recognition = null;
-    let isListening = false;
-    let lastReplyText = '';
-
-    const getKey = () => (localStorage.getItem('gemini_api_key') || '').trim();
-
-    function updateKeyStatus() {
-      const k = getKey();
-      if (k) {
-        keyStatus.textContent = 'API kalit ulangan ✓';
-        keyStatus.className = 'badge-ok';
-      } else {
-        keyStatus.textContent = 'API kalit ulanmagan (faqat buyruqlar ishlaydi)';
-        keyStatus.className = 'badge-no';
-      }
-    }
-    updateKeyStatus();
-
-    settingsBtn.onclick = () => {
-      apiKeyInput.value = getKey();
-      updateKeyStatus();
-      settingsModal.classList.add('show');
-    };
-    closeSettingsBtn.onclick = () => settingsModal.classList.remove('show');
-    saveKeyBtn.onclick = () => {
-      const val = apiKeyInput.value.trim();
-      if (val) localStorage.setItem('gemini_api_key', val);
-      updateKeyStatus();
-      settingsModal.classList.remove('show');
-      showReply('Gemini API key saved on this device.');
-    };
-    clearKeyBtn.onclick = () => {
-      localStorage.removeItem('gemini_api_key');
-      apiKeyInput.value = '';
-      updateKeyStatus();
-    };
-
-    langBtn.onclick = () => {
-      langIdx = (langIdx + 1) % langs.length;
-      langBtn.textContent = langIdx === 0 ? 'EN' : 'RU';
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-        recognition = null;
-      }
-    };
-
-    tabModeBtn.onclick = () => {
-      sameTab = !sameTab;
-      tabModeBtn.textContent = sameTab ? 'Same Tab' : 'New Tab';
-      tabModeBtn.classList.toggle('active', sameTab);
-    };
-
-    document.querySelectorAll('[data-url]').forEach(btn => {
-      btn.onclick = () => openUrl(btn.dataset.url, btn.textContent);
-    });
-
-    function showReply(text) {
-      lastReplyText = text;
-      replyEl.textContent = text;
-      replyEl.classList.add('show');
-    }
-
-    replyEl.onclick = () => {
-      if (lastReplyText) speak(lastReplyText);
-    };
-
-    function speak(text) {
-      if (!('speechSynthesis' in window) || !text) return;
-      try {
-        const synth = window.speechSynthesis;
-        synth.cancel();
-        if (synth.paused) synth.resume();
-
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = langs[langIdx];
-        u.rate = 1.0;
-        u.pitch = 1.0;
-
-        const pickAndSpeak = () => {
-          const voices = synth.getVoices() || [];
-          const tag = langIdx === 0 ? 'en' : 'ru';
-          const pref =
-            voices.find(v => v.lang.toLowerCase().startsWith(tag) && /samantha|daniel|google|enhanced/i.test(v.name)) ||
-            voices.find(v => v.lang.toLowerCase().startsWith(tag));
-          if (pref) u.voice = pref;
-          synth.speak(u);
-        };
-
-        if ((synth.getVoices() || []).length === 0) {
-          synth.addEventListener('voiceschanged', pickAndSpeak, { once: true });
-          setTimeout(pickAndSpeak, 250);
-        } else {
-          pickAndSpeak();
-        }
-      } catch (e) {}
-    }
-
-    function openUrl(url, label) {
-      showReply(`Opening ${label}...`);
-      speak(`Opening ${label}`);
-      if (sameTab) {
-        setTimeout(() => { window.location.href = url; }, 250);
-      } else {
-        const win = window.open(url, '_blank');
-        if (!win) {
-          showReply(`Pop-up blocked. Tap here: ${url}`);
-          window.location.href = url;
-        }
-      }
-    }
-
-    async function askGemini(prompt) {
-      const apiKey = getKey();
-      if (!apiKey) {
-        const msg = 'No API key set. Tap ⚙️ to add your Gemini API key.';
-        showReply(msg);
-        speak(msg);
-        return;
-      }
-      orb.className = 'orb thinking';
-      statusEl.textContent = 'Thinking...';
-
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-      let lastErr = '';
-
-      try {
-        for (const model of models) {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: `Answer concisely in 1-2 short sentences: ${prompt}` }] }]
-              })
-            }
-          );
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            lastErr = data?.error?.message || `HTTP ${res.status}`;
-            continue;
-          }
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (text) {
-            showReply(text);
-            speak(text);
-            return;
-          }
-          lastErr = 'Empty candidates';
-        }
-        showReply(`Gemini error: ${lastErr || 'No response'}`);
-      } catch (err) {
-        showReply(`Network error: ${err?.message || 'check connection'}`);
-      } finally {
-        orb.className = 'orb';
-        statusEl.textContent = 'Tap orb to speak';
-      }
-    }
-
-    function handleCommand(raw) {
-      const cmd = raw.trim();
-      if (!cmd) return;
-      transcriptEl.textContent = cmd;
-      const lower = cmd.toLowerCase();
-
-      if (/\b(youtube|yutub|ютуб)\b/.test(lower)) {
-        const q = lower.replace(/open|youtube|yutub|ютуб|search|find/g, '').trim();
-        const url = q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` : 'https://youtube.com';
-        return openUrl(url, q ? `YouTube: ${q}` : 'YouTube');
-      }
-      if (/\b(github|гитхаб)\b/.test(lower)) return openUrl('https://github.com', 'GitHub');
-      if (/\b(telegram|телеграм)\b/.test(lower)) return openUrl('https://web.telegram.org', 'Telegram');
-      if (/\b(chatgpt|чатгпт)\b/.test(lower)) return openUrl('https://chatgpt.com', 'ChatGPT');
-      if (/\b(google|gugl|гугл)\b/.test(lower)) {
-        const q = lower.replace(/open|google|gugl|гугл|search|for/g, '').trim();
-        const url = q ? `https://www.google.com/search?q=${encodeURIComponent(q)}` : 'https://google.com';
-        return openUrl(url, q ? `Google: ${q}` : 'Google');
-      }
-      if (/\b(time|soat|время)\b/.test(lower)) {
-        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        showReply(`It is ${t}`);
-        return speak(`It is ${t}`);
-      }
-      return askGemini(cmd);
-    }
-
-    function initRecognition() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        statusEl.textContent = 'Speech API not supported';
-        return null;
-      }
-      const r = new SR();
-      r.lang = langs[langIdx];
-      r.interimResults = true;
-      r.continuous = false;
-
-      r.onstart = () => {
-        isListening = true;
-        orb.className = 'orb listening';
-        statusEl.textContent = 'Listening...';
-      };
-      r.onresult = (e) => {
-        let interim = '', finalStr = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
-          else interim += e.results[i][0].transcript;
-        }
-        transcriptEl.textContent = finalStr || interim;
-        if (finalStr.trim()) {
-          handleCommand(finalStr);
-        }
-      };
-      r.onerror = (e) => {
-        isListening = false;
-        orb.className = 'orb';
-        statusEl.textContent = e.error === 'not-allowed' ? 'Mic blocked — allow in Safari' : 'Tap orb to speak';
-      };
-      r.onend = () => {
-        isListening = false;
-        if (!orb.classList.contains('thinking')) {
-          orb.className = 'orb';
-          statusEl.textContent = 'Tap orb to speak';
-        }
-      };
-      return r;
-    }
-
-    function startListening() {
-      try {
-        if (!recognition) recognition = initRecognition();
-        if (!recognition) return;
-        recognition.lang = langs[langIdx];
-        recognition.start();
-      } catch (e) {
-        recognition = initRecognition();
-        try { recognition?.start(); } catch (_) {}
-      }
-    }
-
-    startBtn.onclick = () => {
-      overlay.classList.add('hidden');
-      startListening();
-    };
-    orbWrap.onclick = () => {
-      if (isListening) {
-        try { recognition.stop(); } catch (e) {}
-      } else {
-        startListening();
-      }
-    };
-    sendBtn.onclick = () => {
-      handleCommand(textInput.value);
-      textInput.value = '';
-    };
-    textInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        handleCommand(textInput.value);
-        textInput.value = '';
-      }
-    });
-
-    window.addEventListener('pageshow', () => {
-      if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
-      isListening = false;
-      orb.className = 'orb';
-      statusEl.textContent = 'Tap orb to speak';
-    });
-  </script>
-</body>
-</html>
+      <div id="robotBox" class="robot-box">
+        <div class="glow-ring"></div>
+        <svg id="robotSvg" class="robot-svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="60%" stop-color="#d4ebf2" />
+              <stop offset="100%" stop-color="#93cddc" />
+            </linearGradient>
+            <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#141923" />
+              <stop offset="100%" stop-color="#070a0f" />
+            </linearGradient>
+            <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00ffff" />
+              <stop
