@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Voice Assistant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cyanGlow: '#00d2ff',
+                        blueGlow: '#007aff',
+                        glass: 'rgba(255, 255, 255, 0.04)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Sleek solid-black scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #000000; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 210, 255, 0.4); }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(10, 10, 10, 0.85);
+            background-image: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Subtle Ambient Radial Backdrop */
+        .ambient-bg {
+            background: radial-gradient(circle at 50% 38%, rgba(0, 122, 255, 0.12) 0%, rgba(0, 210, 255, 0.04) 30%, rgba(0, 0, 0, 1) 68%);
+        }
+
+        /* Central Sci-Fi Orb */
+        .orb-core {
+            background: radial-gradient(circle at 35% 30%, #00d2ff 0%, #007aff 48%, #021433 100%);
+            box-shadow: 0 0 40px rgba(0, 122, 255, 0.35), inset 0 0 24px rgba(0, 210, 255, 0.5);
+            transition: transform 0.35s ease, box-shadow 0.35s ease, filter 0.35s ease;
+        }
+        .orb-ring {
+            border: 1px solid rgba(0, 210, 255, 0.28);
+            box-shadow: 0 0 24px rgba(0, 210, 255, 0.12);
+        }
+
+        /* Orb States */
+        .state-idle .orb-core {
+            animation: orb-breathe 4s ease-in-out infinite;
+        }
+        .state-listening .orb-core {
+            box-shadow: 0 0 65px rgba(0, 210, 255, 0.7), 0 0 110px rgba(0, 122, 255, 0.45), inset 0 0 30px rgba(255, 255, 255, 0.5);
+            animation: orb-pulse 1.3s ease-in-out infinite;
+        }
+        .state-listening .orb-ring-1 {
+            animation: ring-expand 1.8s ease-out infinite;
+        }
+        .state-listening .orb-ring-2 {
+            animation: ring-expand 1.8s ease-out 0.6s infinite;
+        }
+        .state-processing .orb-core {
+            filter: hue-rotate(30deg) brightness(1.15);
+            animation: orb-spin-pulse 1s ease-in-out infinite;
+        }
+        .state-speaking .orb-core {
+            box-shadow: 0 0 75px rgba(0, 210, 255, 0.8), inset 0 0 36px rgba(255, 255, 255, 0.65);
+            animation: orb-speak 0.65s ease-in-out infinite alternate;
+        }
+
+        @keyframes orb-breathe {
+            0%, 100% { transform: scale(1); opacity: 0.92; }
+            50% { transform: scale(1.045); opacity: 1; }
+        }
+        @keyframes orb-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        @keyframes orb-speak {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+        @keyframes orb-spin-pulse {
+            0%, 100% { transform: scale(0.96); }
+            50% { transform: scale(1.04); }
+        }
+        @keyframes ring-expand {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            100% { transform: scale(1.65); opacity: 0; }
+        }
+
+        /* CSS Sound Wave Bars */
+        .wave-bar {
+            width: 4px;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, #00d2ff 0%, #007aff 100%);
+            height: 8px;
+            opacity: 0.35;
+            transition: height 0.2s ease, opacity 0.2s ease;
+        }
+        .state-listening .wave-bar,
+        .state-speaking .wave-bar {
+            opacity: 1;
+            animation: wave-bounce 0.85s ease-in-out infinite;
+        }
+        .state-processing .wave-bar {
+            opacity: 0.8;
+            animation: wave-bounce 1.2s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(1) { animation-delay: 0.05s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.18s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.32s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.12s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.28s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.42s; }
+        .wave-bar:nth-child(7) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(8) { animation-delay: 0.26s; }
+        .wave-bar:nth-child(9) { animation-delay: 0.08s; }
+
+        @keyframes wave-bounce {
+            0%, 100% { height: 8px; }
+            50% { height: 34px; }
+        }
+
+        /* Active Response Card Transition */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-card {
+            animation: slideUpFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-black ambient-bg text-white font-sans antialiased h-[100dvh] flex flex-col overflow-hidden selection:bg-cyanGlow/30">
+
+    <!-- One-Tap Safari Unlock Overlay -->
+    <div id="voiceOverlay" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300">
+        <div class="relative flex items-center justify-center mb-8">
+            <div class="absolute w-40 h-40 rounded-full orb-ring opacity-60 animate-ping" style="animation-duration: 2.2s;"></div>
+            <button id="unlockVoiceBtn" class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full orb-core flex items-center justify-center text-white active:scale-95 transition-transform cursor-pointer">
+                <i data-lucide="mic" class="w-11 h-11 sm:w-12 sm:h-12 drop-shadow-lg"></i>
+            </button>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-white mb-2">Ovozli boshqaruvni boshlash</h2>
+        <p class="text-sm text-zinc-400 max-w-sm mb-7 leading-relaxed">
+            Safari'da mikrofonni ishga tushirish uchun tugmani bitta bosing. Shundan keyin u doimiy eshitib turadi.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+            <button id="unlockVoiceCta" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blueGlow to-cyanGlow text-black font-semibold text-sm shadow-lg shadow-cyanGlow/25 active:scale-95 transition-all cursor-pointer">
+                Ovozli boshqaruvni boshlash
+            </button>
+            <button id="skipOverlayBtn" class="px-5 py-3.5 rounded-2xl glass-card text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
+                Matn bilan ishlatish
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Controls -->
+    <header class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/10 bg-black/70 backdrop-blur-xl z-20 shrink-0 gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl glass-card flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4 text-cyanGlow"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">AI Voice Assistant</h1>
+                <p id="headerStatus" class="text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
+                    <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span>Ready</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <!-- Language Pill Selector (en-US, ru-RU, uz-UZ) -->
+            <div class="flex items-center p-0.5 rounded-xl glass-card">
+                <button data-lang="en-US" class="lang-pill px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-cyanGlow/20 text-cyanGlow transition-all cursor-pointer">EN</button>
+                <button data-lang="ru-RU" class="lang-pill px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all cursor-pointer">RU</button>
+                <button data-lang="uz-UZ" class="lang-pill px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all cursor-pointer">UZ</button>
+            </div>
+
+            <!-- Same Tab (Auto-Open) Toggle -->
+            <button id="sameTabToggle" title="Same Tab (Auto-Open)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow text-xs font-medium transition-all cursor-pointer">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Same Tab</span>
+            </button>
+
+            <!-- Continuous Auto-Listen Toggle -->
+            <button id="continuousToggle" title="Continuous Auto-Listen" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow text-xs font-medium transition-all cursor-pointer">
+                <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Auto</span>
+            </button>
+
+            <!-- TTS Mute/Unmute Toggle -->
+            <button id="ttsToggle" title="Toggle Voice Feedback" class="p-2 rounded-xl glass-card text-cyanGlow hover:text-white transition-colors cursor-pointer">
+                <i id="ttsIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Collapsible History Drawer Toggle -->
+            <button id="historyToggleBtn" title="Toggle History Drawer" class="p-2 rounded-xl glass-card text-zinc-300 hover:text-white transition-colors cursor-pointer">
+                <i data-lucide="history" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Stage -->
+    <main class="relative flex-1 flex overflow-hidden">
+        <!-- Center Stage: Orb, Visualizer, Transcript, Active Card, Quick Pills -->
+        <section class="flex-1 flex flex-col items-center justify-between px-4 sm:px-6 py-4 sm:py-6 overflow-y-auto no-scrollbar">
+            
+            <!-- Orb & Live Audio Visualizer -->
+            <div id="orbStage" class="state-idle flex flex-col items-center justify-center my-auto w-full max-w-2xl">
+                <!-- Interactive Orb Button -->
+                <button id="orbBtn" aria-label="Toggle microphone" class="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center rounded-full focus:outline-none cursor-pointer group">
+                    <div class="orb-ring orb-ring-1 absolute inset-0 rounded-full pointer-events-none"></div>
+                    <div class="orb-ring orb-ring-2 absolute inset-0 rounded-full pointer-events-none"></div>
+                    <div class="orb-core w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center">
+                        <i id="orbIcon" data-lucide="mic" class="w-10 h-10 sm:w-11 sm:h-11 text-white drop-shadow-md group-active:scale-90 transition-transform"></i>
+                    </div>
+                </button>
+
+                <!-- Reactive CSS Sound-Wave Bars -->
+                <div class="flex items-center justify-center gap-1.5 h-10 mt-5" aria-hidden="true">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+
+                <!-- Live Transcript Area -->
+                <div class="w-full max-w-xl text-center mt-4 px-2 min-h-[68px] flex flex-col items-center justify-center">
+                    <p id="liveStateLabel" class="text-[11px] uppercase tracking-[0.2em] text-cyanGlow/80 font-medium mb-1.5">
+                        Tap orb or say a command
+                    </p>
+                    <p id="liveTranscript" class="text-lg sm:text-2xl font-light tracking-tight text-white/95 leading-snug break-words">
+                        "Search YouTube for football"
+                    </p>
+                </div>
+
+                <!-- Active Response Card -->
+                <div id="activeCard" class="hidden w-full max-w-xl mt-5 glass-card rounded-2xl p-4 sm:p-5 animate-card">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-cyanGlow/15 border border-cyanGlow/30 flex items-center justify-center shrink-0 mt-0.5">
+                                <i id="activeCardIcon" data-lucide="sparkles" class="w-4 h-4 text-cyanGlow"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="activeCardTitle" class="text-xs font-medium uppercase tracking-wider text-zinc-400 mb-0.5">Assistant Response</p>
+                                <p id="activeCardText" class="text-sm sm:text-base text-white leading-relaxed"></p>
+                            </div>
+                        </div>
+                        <button id="dismissCardBtn" aria-label="Close card" class="text-zinc-500 hover:text-white p-1 cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="activeCardAction" class="mt-4 hidden">
+                        <div class="flex items-center gap-2">
+                            <a id="activeCardLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 flex-1 px-5 py-3 rounded-xl bg-gradient-to-r from-blueGlow to-cyanGlow hover:opacity-95 active:scale-[0.99] text-black text-sm font-semibold transition-all shadow-lg shadow-cyanGlow/20">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                <span id="activeCardLinkLabel">Open Now</span>
+                            </a>
+                            <button id="cancelNavBtn" type="button" class="hidden px-4 py-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 hover:bg-red-500/25 active:scale-95 text-sm font-semibold transition-all cursor-pointer">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Action Pills -->
+                <div class="w-full max-w-xl mt-6 flex flex-wrap items-center justify-center gap-2">
+                    <button onclick="executeCommand('open YouTube')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="play-circle" class="w-3.5 h-3.5 text-red-500"></i> YouTube
+                    </button>
+                    <button onclick="executeCommand('open Google')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-blueGlow"></i> Google
+                    </button>
+                    <button onclick="executeCommand('open GitHub')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="github" class="w-3.5 h-3.5 text-white"></i> GitHub
+                    </button>
+                    <button onclick="executeCommand('open Telegram')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i> Telegram
+                    </button>
+                    <button onclick="executeCommand('open ChatGPT')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="bot" class="w-3.5 h-3.5 text-emerald-400"></i> ChatGPT
+                    </button>
+                    <button onclick="executeCommand('Google latest news')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-card text-xs font-medium text-zinc-200 hover:border-cyanGlow/50 hover:text-white active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="newspaper" class="w-3.5 h-3.5 text-cyanGlow"></i> News
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Collapsible History Drawer -->
+        <aside id="historyDrawer" class="fixed sm:relative right-0 top-0 bottom-0 w-80 max-w-[88vw] glass-card border-l border-white/10 flex flex-col z-30 transform translate-x-full hidden transition-transform duration-300">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-cyanGlow"></i>
+                    <h2 class="text-sm font-semibold text-white">Command History</h2>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="clearBtn" title="Clear history" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer">
+                        Clear
+                    </button>
+                    <button id="closeDrawerBtn" aria-label="Close history" class="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+                <p id="emptyHistoryMsg" class="text-xs text-zinc-500 text-center py-8">No commands yet.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Bottom Fallback Input Bar -->
+    <footer class="border-t border-white/10 bg-black/80 backdrop-blur-xl px-4 sm:px-6 pt-3 pb-4 sm:pb-5 shrink-0 z-20">
+        <div class="max-w-2xl mx-auto">
+            <form id="commandForm" class="relative flex items-center gap-2">
+                <div class="relative flex-1 flex items-center">
+                    <input 
+                        id="commandInput" 
+                        type="text" 
+                        autocomplete="off"
+                        placeholder="Type or use iPad keyboard mic (e.g., Search YouTube for lofi)..." 
+                        class="w-full glass-card text-white placeholder-zinc-500 text-sm rounded-2xl pl-4 pr-12 py-3.5 focus:outline-none focus:border-cyanGlow/60 transition-colors"
+                    >
+                    <button 
+                        type="button" 
+                        id="micBtn" 
+                        title="Voice input"
+                        class="absolute right-2 p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-cyanGlow hover:border-cyanGlow/40 transition-all cursor-pointer"
+                    >
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button 
+                    type="submit" 
+                    aria-label="Send command"
+                    class="shrink-0 p-3.5 rounded-2xl bg-gradient-to-br from-blueGlow to-cyanGlow text-black font-semibold active:scale-95 transition-all shadow-lg shadow-cyanGlow/20 cursor-pointer"
+                >
+                    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                </button>
+            </form>
+            <div id="statusToast" class="text-[11px] text-center text-zinc-500 mt-2 min-h-[16px]">
+                Continuous auto-listening enabled (en-US).
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        // DOM Elements
+        const orbStage = document.getElementById('orbStage');
+        const orbBtn = document.getElementById('orbBtn');
+        const liveStateLabel = document.getElementById('liveStateLabel');
+        const liveTranscript = document.getElementById('liveTranscript');
+        const activeCard = document.getElementById('activeCard');
+        const activeCardTitle = document.getElementById('activeCardTitle');
+        const activeCardText = document.getElementById('activeCardText');
+        const activeCardAction = document.getElementById('activeCardAction');
+        const activeCardLink = document.getElementById('activeCardLink');
+        const activeCardLinkLabel = document.getElementById('activeCardLinkLabel');
+        const cancelNavBtn = document.getElementById('cancelNavBtn');
+        const activeCardIcon = document.getElementById('activeCardIcon');
+        const dismissCardBtn = document.getElementById('dismissCardBtn');
+
+        const headerStatus = document.getElementById('headerStatus');
+        const statusToast = document.getElementById('statusToast');
+        const commandForm = document.getElementById('commandForm');
+        const commandInput = document.getElementById('commandInput');
+        const micBtn = document.getElementById('micBtn');
+        const voiceOverlay = document.getElementById('voiceOverlay');
+        const unlockVoiceBtn = document.getElementById('unlockVoiceBtn');
+        const unlockVoiceCta = document.getElementById('unlockVoiceCta');
+        const skipOverlayBtn = document.getElementById('skipOverlayBtn');
+
+        const langPills = document.querySelectorAll('.lang-pill');
+        const sameTabToggle = document.getElementById('sameTabToggle');
+        const continuousToggle = document.getElementById('continuousToggle');
+        const ttsToggle = document.getElementById('ttsToggle');
+        const ttsIcon = document.getElementById('ttsIcon');
+        const historyToggleBtn = document.getElementById('historyToggleBtn');
+        const historyDrawer = document.getElementById('historyDrawer');
+        const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+        const historyList = document.getElementById('historyList');
+        const emptyHistoryMsg = document.getElementById('emptyHistoryMsg');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // App State
+        const HISTORY_KEY = 'ai_voice_assistant_history_v2';
+        let commandHistory = [];
+        let currentLang = 'en-US';
+        let isSameTabMode = true;
+        let isContinuousMode = true;
+        let isTtsEnabled = true;
+        let isDrawerOpen = false;
+        let isListening = false;
+        let userStoppedManually = false;
+        let restartTimer = null;
+        let navTimer = null;
+        let finalTranscriptBuffer = '';
+
+        // Visual Orb State Controller
+        function setVisualState(state, labelText) {
+            orbStage.classList.remove('state-idle', 'state-listening', 'state-processing', 'state-speaking');
+            orbStage.classList.add(`state-${state}`);
+
+            if (labelText) liveStateLabel.textContent = labelText;
+
+            const dotColors = {
+                idle: 'bg-emerald-400',
+                listening: 'bg-cyanGlow animate-pulse',
+                processing: 'bg-blueGlow animate-pulse',
+                speaking: 'bg-cyanGlow animate-ping'
+            };
+            const statusLabels = {
+                idle: 'Ready',
+                listening: 'Listening...',
+                processing: 'Processing...',
+                speaking: 'Speaking...'
+            };
+            headerStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColors[state]} shrink-0"></span><span>${statusLabels[state]}</span>`;
+        }
+
+        // Speech Synthesis (TTS)
+        function speak(text) {
+            if (!isTtsEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = currentLang;
+                utterance.rate = 1.02;
+                utterance.onstart = () => setVisualState('speaking', 'Speaking...');
+                utterance.onend = () => {
+                    setVisualState(isListening ? 'listening' : 'idle', isListening ? 'Listening...' : 'Tap orb or say a command');
+                };
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.warn('TTS error:', e);
+            }
+        }
+
+        // History Persistence
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                commandHistory = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                commandHistory = [];
+            }
+            renderHistory();
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(commandHistory.slice(-50)));
+            } catch (e) {
+                console.warn('History save error:', e);
+            }
+        }
+
+        function renderHistory() {
+            if (!commandHistory.length) {
+                historyList.innerHTML = '';
+                historyList.appendChild(emptyHistoryMsg);
+                emptyHistoryMsg.classList.remove('hidden');
+                return;
+            }
+            emptyHistoryMsg.classList.add('hidden');
+            historyList.innerHTML = commandHistory
+                .slice()
+                .reverse()
+                .map(item => `
+                    <div class="glass-card rounded-xl p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-medium text-white truncate">${escapeHtml(item.input)}</p>
+                            <span class="text-[10px] text-zinc-500 shrink-0">${escapeHtml(item.time || '')}</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 leading-snug">${escapeHtml(item.reply)}</p>
+                        ${item.url ? `
+                            <a href="${escapeHtml(item.url)}" target="${isSameTabMode ? '_self' : '_blank'}" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-medium text-cyanGlow hover:underline mt-1">
+                                <i data-lucide="external-link" class="w-3 h-3"></i> Open
+                            </a>
+                        ` : ''}
+                    </div>
+                `).join('');
+            lucide.createIcons();
+        }
+
+        // Cancel Pending Auto-Navigation
+        function cancelPendingNav() {
+            if (navTimer) {
+                clearTimeout(navTimer);
+                navTimer = null;
+            }
+            cancelNavBtn.classList.add('hidden');
+            statusToast.textContent = 'Navigation cancelled.';
+            setVisualState(isListening ? 'listening' : 'idle', isListening ? 'Listening...' : 'Tap orb or say a command');
+        }
+
+        cancelNavBtn.addEventListener('click', cancelPendingNav);
+
+        // Show Active Response Card
+        function showActiveCard({ title = 'Assistant Response', text, url = null, linkLabel = 'Open Now', icon = 'sparkles', showCancel = false }) {
+            activeCardTitle.textContent = title;
+            activeCardText.textContent = text;
+            activeCardIcon.setAttribute('data-lucide', icon);
+
+            if (url) {
+                activeCardLink.href = url;
+                activeCardLink.target = isSameTabMode ? '_self' : '_blank';
+                activeCardLinkLabel.textContent = linkLabel;
+                activeCardAction.classList.remove('hidden');
+                if (showCancel) {
+                    cancelNavBtn.classList.remove('hidden');
+                } else {
+                    cancelNavBtn.classList.add('hidden');
+                }
+            } else {
+                activeCardAction.classList.add('hidden');
+                cancelNavBtn.classList.add('hidden');
+            }
+            activeCard.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        dismissCardBtn.addEventListener('click', () => {
+            cancelPendingNav();
+            activeCard.classList.add('hidden');
+        });
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        }
+
+        function clearHistory() {
+            commandHistory = [];
+            localStorage.removeItem(HISTORY_KEY);
+            renderHistory();
+            statusToast.textContent = 'Command history cleared.';
+        }
+
+        // Upgraded Smart Command Parser (en-US default with ru/uz fallbacks)
+        function parseCommand(rawInput) {
+            const text = rawInput.trim();
+            const lower = text.toLowerCase();
+
+            // 1. Clear history
+            if (/(clear history|delete history|wipe history|tarixni tozalash|очисти историю)/i.test(lower)) {
+                return {
+                    type: 'clear_history',
+                    reply: 'Clearing your command history.',
+                    icon: 'trash-2'
+                };
+            }
+
+            // 2. Time
+            if (/\b(what time is it|current time|time|soat|время|который час)\b/i.test(lower)) {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                return {
+                    type: 'info',
+                    title: 'Local Time',
+                    reply: `It is ${timeStr}.`,
+                    icon: 'clock'
+                };
+            }
+
+            // 3. Date
+            if (/\b(what date is it|today'?s date|date|sana|дата|какое число)\b/i.test(lower)) {
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                return {
+                    type: 'info',
+                    title: "Today's Date",
+                    reply: `Today is ${dateStr}.`,
+                    icon: 'calendar'
+                };
+            }
+
+            // 4. YouTube (search & open)
+            if (/(youtube|yutub|ютуб)/i.test(lower)) {
+                const query = lower
+                    .replace(/(search|play|find|open|on|for|in|show|watch|qidir|top|och|открой|найди|на|в)/gi, ' ')
+                    .replace(/(youtube|yutub|ютуб)/gi, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (query.length > 0) {
+                    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+                    return {
+                        type: 'open',
+                        title: 'YouTube Search',
+                        reply: `Searching YouTube for "${query}".`,
+                        url,
+                        linkLabel: 'Open in New Tab',
+                        icon: 'play-circle'
+                    };
+                }
+                return {
+                    type: 'open',
+                    title: 'YouTube',
+                    reply: 'Opening YouTube.',
+                    url: 'https://www.youtube.com',
+                    linkLabel: 'Open in New Tab',
+                    icon: 'play-circle'
+                };
+            }
+
+            // 5. ChatGPT
+            if (/(chatgpt|chat gpt|чатгпт|чат гпт)/i.test(lower)) {
+                return {
+                    type: 'open',
+                    title: 'ChatGPT',
+                    reply: 'Opening ChatGPT.',
+                    url: 'https://chatgpt.com',
+                    linkLabel: 'Open in New Tab',
+                    icon: 'bot'
+                };
+            }
+
+            // 6. Telegram
+            if (/(telegram|телеграм)/i.test(lower)) {
+                return {
+                    type: 'open',
+                    title: 'Telegram',
+                    reply: 'Opening Telegram Web.',
+                    url: 'https://web.telegram.org',
+                    linkLabel: 'Open in New Tab',
+                    icon: 'send'
+                };
+            }
+
+            // 7. GitHub
+            if (/(github|githab|гитхаб)/i.test(lower)) {
+                const query = lower
+                    .replace(/(search|find|open|on|for|in|qidir|och|открой|найди)/gi, ' ')
+                    .replace(/(github|githab|гитхаб)/gi, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (query.length > 0) {
+                    const url = `https://github.com/search?q=${encodeURIComponent(query)}`;
+                    return {
+                        type: 'open',
+                        title: 'GitHub Search',
+                        reply: `Searching GitHub for "${query}".`,
+                        url,
+                        linkLabel: 'Open in New Tab',
+                        icon: 'github'
+                    };
+                }
+                return {
+                    type: 'open',
+                    title: 'GitHub',
+                    reply: 'Opening GitHub.',
+                    url: 'https://github.com',
+                    linkLabel: 'Open in New Tab',
+                    icon: 'github'
+                };
+            }
+
+            // 8. Google (explicit search or open)
+            if (/(google|gugl|гугл)/i.test(lower)) {
+                const query = lower
+                    .replace(/(search|find|open|on|for|in|look up|qidir|top|och|открой|найди)/gi, ' ')
+                    .replace(/(google|gugl|гугл)/gi, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (query.length > 0) {
+                    return {
+                        type: 'open',
+                        title: 'Google Search',
+                        reply: `Searching Google for "${query}".`,
+                        url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+                        linkLabel: 'Open in New Tab',
+                        icon: 'search'
+                    };
+                }
+                return {
+                    type: 'open',
+                    title: 'Google',
+                    reply: 'Opening Google.',
+                    url: 'https://www.google.com',
+                    linkLabel: 'Open in New Tab',
+                    icon: 'search'
+                };
+            }
+
+            // 9. Explicit "search ..." or "find ..."
+            if (/^(search|find|look up|qidir|найди)\s+/i.test(lower)) {
+                const query = lower.replace(/^(search|find|look up|qidir|найди)\s+(for\s+)?/i, '').trim();
+                return {
+                    type: 'open',
+                    title: 'Google Search',
+                    reply: `Searching Google for "${query}".`,
+                    url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+                    linkLabel: 'Open in New Tab',
+                    icon: 'search'
+                };
+            }
+
+            // 10. Direct domains ("open example.com", "go to site.org")
+            const domainMatch = text.match(/((?:https?:\/\/)?(?:[\w-]+\.)+[a-zA-Z]{2,}(?:\/[\w\-./?%&=]*)?)/i);
+            if (domainMatch) {
+                const rawUrl = domainMatch[1];
+                const url = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
+                return {
+                    type: 'open',
+                    title: 'Open Website',
+                    reply: `Opening ${rawUrl}.`,
+                    url,
+                    linkLabel: 'Open in New Tab',
+                    icon: 'globe'
+                };
+            }
+
+            // 11. Unknown query fallback -> offer one-tap "Search on Google"
+            return {
+                type: 'fallback',
+                title: 'Search Suggestion',
+                reply: `I can search Google for "${text}".`,
+                url: `https://www.google.com/search?q=${encodeURIComponent(text)}`,
+                linkLabel: 'Search on Google',
+                icon: 'search'
+            };
+        }
+
+        // Execute Command
+        function executeCommand(rawText) {
+            const text = (rawText || '').trim();
+            if (!text) return;
+
+            cancelPendingNav();
+            commandInput.value = '';
+            liveTranscript.textContent = `"${text}"`;
+            setVisualState('processing', 'Processing...');
+
+            const parsed = parseCommand(text);
+
+            if (parsed.type === 'clear_history') {
+                clearHistory();
+                showActiveCard({ title: 'History Cleared', text: parsed.reply, icon: 'trash-2' });
+                speak(parsed.reply);
+                return;
+            }
+
+            // Save to history
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            commandHistory.push({ input: text, reply: parsed.reply, url: parsed.url || null, time: timeStr });
+            saveHistory();
+            renderHistory();
+
+            const shouldAutoNav = parsed.url && (parsed.type === 'open' || parsed.type === 'fallback');
+
+            // Show active response card
+            showActiveCard({
+                title: parsed.title,
+                text: shouldAutoNav && isSameTabMode ? `${parsed.reply} Opening in same tab...` : parsed.reply,
+                url: parsed.url,
+                linkLabel: isSameTabMode ? 'Open Now' : (parsed.linkLabel || 'Open in New Tab'),
+                icon: parsed.icon,
+                showCancel: shouldAutoNav && isSameTabMode
+            });
+
+            speak(parsed.reply);
+
+            // Navigate immediately in same tab (800ms delay) or attempt new tab
+            if (shouldAutoNav) {
+                if (isSameTabMode) {
+                    statusToast.textContent = 'Opening in same tab... Tap Cancel to stop.';
+                    navTimer = setTimeout(() => {
+                        navTimer = null;
+                        window.location.href = parsed.url;
+                    }, 800);
+                } else {
+                    try {
+                        const win = window.open(parsed.url, '_blank', 'noopener,noreferrer');
+                        statusToast.textContent = win
+                            ? 'Opened in a new tab.'
+                            : 'Safari blocked the pop-up — tap "Open in New Tab" above.';
+                    } catch (e) {
+                        statusToast.textContent = 'Tap "Open in New Tab" above to continue.';
+                    }
+                }
+            } else {
+                statusToast.textContent = 'Command completed.';
+            }
+        }
+
+        // Web Speech API Setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isListening = true;
+                finalTranscriptBuffer = '';
+                voiceOverlay.classList.add('hidden');
+                setVisualState('listening', 'Listening...');
+                statusToast.textContent = `Listening in ${currentLang}...`;
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                finalTranscriptBuffer = transcript;
+                liveTranscript.textContent = `"${transcript}"`;
+                commandInput.value = transcript;
+            };
+
+            recognition.onerror = (event) => {
+                isListening = false;
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    setVisualState('idle', 'Microphone blocked');
+                    voiceOverlay.classList.remove('hidden');
+                    statusToast.textContent = 'Tap the glowing orb to allow microphone access.';
+                    return;
+                }
+                if (event.error === 'no-speech' && isContinuousMode && !userStoppedManually) {
+                    scheduleRestart(500);
+                    return;
+                }
+                setVisualState('idle', 'Tap orb to speak');
+                statusToast.textContent = `Voice notice: ${event.error}`;
+            };
+
+            recognition.onend = () => {
+                const spoken = (finalTranscriptBuffer || '').trim();
+                isListening = false;
+
+                if (spoken) {
+                    finalTranscriptBuffer = '';
+                    executeCommand(spoken);
+                } else {
+                    setVisualState('idle', 'Tap orb or say a command');
+                }
+
+                if (isContinuousMode && !userStoppedManually) {
+                    scheduleRestart(1200);
+                }
+            };
+        }
+
+        function scheduleRestart(delayMs = 1000) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(() => {
+                if (isContinuousMode && !userStoppedManually && !isListening) {
+                    startListening(false);
+                }
+            }, delayMs);
+        }
+
+        function startListening(showOverlayOnFail = true) {
+            if (!recognition) {
+                statusToast.textContent = 'Speech recognition unavailable. Use the text bar below.';
+                return;
+            }
+            userStoppedManually = false;
+            clearTimeout(restartTimer);
+            try {
+                recognition.lang = currentLang;
+                recognition.start();
+            } catch (e) {
+                if (showOverlayOnFail) voiceOverlay.classList.remove('hidden');
+            }
+        }
+
+        function stopListening() {
+            userStoppedManually = true;
+            clearTimeout(restartTimer);
+            if (recognition && isListening) {
+                try { recognition.stop(); } catch (e) {}
+            }
+            isListening = false;
+            setVisualState('idle', 'Paused — tap orb to speak');
+        }
+
+        function toggleListening() {
+            if (isListening) {
+                stopListening();
+                statusToast.textContent = 'Listening paused.';
+            } else {
+                startListening(true);
+            }
+        }
+
+        orbBtn.addEventListener('click', toggleListening);
+        micBtn.addEventListener('click', toggleListening);
+
+        // One-Tap Safari Unlock Overlay Handlers
+        function unlockAudioAndStart() {
+            voiceOverlay.classList.add('hidden');
+            if ('speechSynthesis' in window) {
+                try {
+                    const warmup = new SpeechSynthesisUtterance('');
+                    window.speechSynthesis.speak(warmup);
+                } catch (e) {}
+            }
+            startListening(false);
+        }
+        unlockVoiceBtn.addEventListener('click', unlockAudioAndStart);
+        unlockVoiceCta.addEventListener('click', unlockAudioAndStart);
+        skipOverlayBtn.addEventListener('click', () => {
+            voiceOverlay.classList.add('hidden');
+            commandInput.focus();
+        });
+
+        // Header Control Handlers
+        sameTabToggle.addEventListener('click', () => {
+            isSameTabMode = !isSameTabMode;
+            if (isSameTabMode) {
+                sameTabToggle.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow text-xs font-medium transition-all cursor-pointer';
+                statusToast.textContent = 'Same Tab (Auto-Open) enabled — zero pop-up blocking.';
+            } else {
+                sameTabToggle.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-card text-zinc-400 text-xs font-medium transition-all cursor-pointer';
+                statusToast.textContent = 'New Tab mode enabled (Safari may block pop-ups).';
+                cancelPendingNav();
+            }
+        });
+
+        langPills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                currentLang = pill.dataset.lang;
+                langPills.forEach(p => {
+                    p.className = 'lang-pill px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all cursor-pointer';
+                });
+                pill.className = 'lang-pill px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-cyanGlow/20 text-cyanGlow transition-all cursor-pointer';
+                statusToast.textContent = `Language set to ${currentLang}.`;
+                if (isListening) {
+                    stopListening();
+                    setTimeout(() => startListening(false), 300);
+                }
+            });
+        });
+
+        continuousToggle.addEventListener('click', () => {
+            isContinuousMode = !isContinuousMode;
+            if (isContinuousMode) {
+                continuousToggle.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow text-xs font-medium transition-all cursor-pointer';
+                statusToast.textContent = 'Continuous auto-listening enabled.';
+                if (!isListening) startListening(false);
+            } else {
+                continuousToggle.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-card text-zinc-400 text-xs font-medium transition-all cursor-pointer';
+                statusToast.textContent = 'Continuous auto-listening paused.';
+                clearTimeout(restartTimer);
+            }
+        });
+
+        ttsToggle.addEventListener('click', () => {
+            isTtsEnabled = !isTtsEnabled;
+            if (isTtsEnabled) {
+                ttsIcon.setAttribute('data-lucide', 'volume-2');
+                ttsToggle.classList.add('text-cyanGlow');
+                ttsToggle.classList.remove('text-zinc-500');
+                statusToast.textContent = 'Voice feedback enabled.';
+            } else {
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                ttsIcon.setAttribute('data-lucide', 'volume-x');
+                ttsToggle.classList.remove('text-cyanGlow');
+                ttsToggle.classList.add('text-zinc-500');
+                statusToast.textContent = 'Voice feedback muted.';
+            }
+            lucide.createIcons();
+        });
+
+        // History Drawer Toggle
+        function setDrawer(open) {
+            isDrawerOpen = open;
+            if (open) {
+                historyDrawer.classList.remove('hidden');
+                requestAnimationFrame(() => historyDrawer.classList.remove('translate-x-full'));
+            } else {
+                historyDrawer.classList.add('translate-x-full');
+                setTimeout(() => { if (!isDrawerOpen) historyDrawer.classList.add('hidden'); }, 300);
+            }
+        }
+        historyToggleBtn.addEventListener('click', () => setDrawer(!isDrawerOpen));
+        closeDrawerBtn.addEventListener('click', () => setDrawer(false));
+        clearBtn.addEventListener('click', clearHistory);
+
+        // Fallback Text Form Submit
+        commandForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            executeCommand(commandInput.value);
+        });
+
+        // Initialize on Window Load
+        window.addEventListener('load', () => {
+            loadHistory();
+            if (!SpeechRecognition) {
+                voiceOverlay.classList.add('hidden');
+                statusToast.textContent = 'Web Speech API unavailable. Use the keyboard microphone below.';
+                return;
+            }
+            // Show the "Ovozli boshqaruvni boshlash" overlay immediately when opened in Safari
+            voiceOverlay.classList.remove('hidden');
+            setVisualState('idle', 'Tap button to start');
+        });
+    </script>
+</body>
+</html>
