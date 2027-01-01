@@ -239,4 +239,249 @@
       const settingsModal = document.getElementById('settingsModal');
       const apiKeyInput = document.getElementById('apiKeyInput');
       const keyStatus = document.getElementById('keyStatus');
-      const save
+      const saveKeyBtn = document.getElementById('saveKeyBtn');
+      const clearKeyBtn = document.getElementById('clearKeyBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let stream = null;
+      let isRecording = false;
+      let currentUtterance = null;
+      let voicesCache = [];
+
+      window.onerror = (msg, src, line) => showError('JS', msg + (line ? ' :' + line : ''));
+      window.addEventListener('unhandledrejection', e => {
+        const r = e.reason;
+        showError('PROMISE', (r && r.message) ? r.message : String(r));
+      });
+
+      function showError(label, msg) {
+        errorBox.textContent = '[' + label + '] ' + (msg || 'Xato');
+        errorBox.classList.add('show');
+      }
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.classList.remove('show');
+      }
+      function waveRobot() {
+        robotBtn.classList.remove('wave');
+        void robotBtn.offsetWidth;
+        robotBtn.classList.add('wave');
+        setTimeout(() => robotBtn.classList.remove('wave'), 2300);
+      }
+
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        voicesCache = window.speechSynthesis.getVoices() || [];
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function pickVoice(langPrefix) {
+        if (!voicesCache.length) loadVoices();
+        return (
+          voicesCache.find(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix)) ||
+          voicesCache.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+          voicesCache[0] ||
+          null
+        );
+      }
+
+      function speakText(text) {
+        if (!('speechSynthesis' in window)) {
+          showError('TTS', 'Brauzer ovoz chiqarishni qo‘llamaydi');
+          return;
+        }
+        try {
+          const clean = String(text || '').replace(/[^\p{L}\p{N}\s.,!?-]/gu, '').trim();
+          if (!clean) return;
+
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+
+          const isRu = /[а-яё]/i.test(clean);
+          const isEn = /[a-z]{3,}/i.test(clean) && !/salom|rahmat|qalay|nima|qanday|tayyorman/i.test(clean);
+          const langPrefix = isRu ? 'ru' : (isEn ? 'en' : 'uz');
+
+          const u = new SpeechSynthesisUtterance(clean);
+          const voice = pickVoice(langPrefix);
+          if (voice) {
+            u.voice = voice;
+            u.lang = voice.lang;
+          } else {
+            u.lang = isRu ? 'ru-RU' : (isEn ? 'en-US' : 'uz-UZ');
+          }
+          u.rate = 1.0;
+          u.pitch = 1.05;
+          u.onerror = e => showError('TTS', e.error || 'Ovoz xatosi');
+
+          currentUtterance = u;
+          setTimeout(() => {
+            try {
+              window.speechSynthesis.resume();
+              window.speechSynthesis.speak(u);
+            } catch (err) {
+              showError('TTS', err.message);
+            }
+          }, 60);
+        } catch (e) {
+          showError('TTS', e.message);
+        }
+      }
+
+      function detectUrl(text) {
+        const t = (text || '').toLowerCase();
+        if (/youtube|yutub/.test(t)) return { url: 'https://youtube.com', label: 'YouTube' };
+        if (/telegram/.test(t)) return { url: 'https://web.telegram.org', label: 'Telegram' };
+        if (/github/.test(t)) return { url: 'https://github.com', label: 'GitHub' };
+        if (/chatgpt/.test(t)) return { url: 'https://chatgpt.com', label: 'ChatGPT' };
+        if (/google|gugl/.test(t)) return { url: 'https://google.com', label: 'Google' };
+        return null;
+      }
+
+      function showReply(text) {
+        replyEl.innerHTML = '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        replyEl.appendChild(div);
+        const link = detectUrl(text);
+        if (link) {
+          const a = document.createElement('a');
+          a.href = link.url; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'open-link'; a.textContent = link.label + ' ↗';
+          replyEl.appendChild(a);
+        }
+        replyEl.classList.add('show');
+        if (/salom|hello|привет/i.test(text)) waveRobot();
+        speakText(text);
+      }
+
+      function getKey() {
+        try { return (localStorage.getItem('gemini_api_key') || '').trim(); } catch (_) { return ''; }
+      }
+      function updateKeyStatus() {
+        const k = getKey();
+        keyStatus.textContent = k ? ('API kalit ulangan ✓ (' + k.slice(0, 6) + '...)') : 'API kalit ulanmagan!';
+        keyStatus.className = k ? 'badge-ok' : 'badge-no';
+        settingsBtn.classList.toggle('active', !!k);
+      }
+      updateKeyStatus();
+
+      speakTestBtn.onclick = () => {
+        clearError();
+        waveRobot();
+        speakText('Salom! Men tayyorman.');
+      };
+
+      settingsBtn.onclick = () => { apiKeyInput.value = getKey(); updateKeyStatus(); settingsModal.classList.add('show'); };
+      closeSettingsBtn.onclick = () => settingsModal.classList.remove('show');
+      saveKeyBtn.onclick = () => {
+        try {
+          const v = apiKeyInput.value.trim();
+          if (v) localStorage.setItem('gemini_api_key', v); else localStorage.removeItem('gemini_api_key');
+          updateKeyStatus(); settingsModal.classList.remove('show'); clearError();
+          showReply('Salom! Tayyorman 🤖'); waveRobot();
+        } catch (e) { showError('STORAGE', e.message); }
+      };
+      clearKeyBtn.onclick = () => { try { localStorage.removeItem('gemini_api_key'); } catch (_) {} apiKeyInput.value = ''; updateKeyStatus(); };
+
+      document.querySelectorAll('[data-url]').forEach(btn => {
+        btn.onclick = () => { const w = window.open(btn.dataset.url, '_blank'); if (!w) location.href = btn.dataset.url; };
+      });
+
+      async function callGemini(parts) {
+        clearError();
+        const key = getKey();
+        if (!key) { showError('API KEY', '⚙️ API Key tugmasini bosib yangi kalitni kiriting.'); return; }
+        robotBtn.classList.remove('listening');
+        robotBtn.classList.add('thinking');
+        statusEl.textContent = 'O‘ylamoqda...';
+
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+        const errs = [];
+        try {
+          for (const m of models) {
+            const res = await fetch(
+              'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key),
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts }] })
+              }
+            );
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              errs.push(m + ': ' + ((data.error && data.error.message) || ('HTTP ' + res.status)));
+              continue;
+            }
+            const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (out && out.trim()) { showReply(out.trim()); return; }
+            errs.push(m + ': Bo‘sh javob');
+          }
+          showError('GEMINI', errs.join(' | '));
+        } catch (e) {
+          showError('NETWORK', e.message);
+        } finally {
+          robotBtn.classList.remove('thinking');
+          statusEl.textContent = 'Robotni bosing va gapiring';
+        }
+      }
+
+      async function startRec() {
+        clearError();
+        const key = getKey();
+        if (!key) { showError('API KEY', 'Avval ⚙️ API Key tugmasidan kalit kiriting.'); return; }
+        if (!navigator.mediaDevices?.getUserMedia) { showError('MIC', 'Mikrofon qo‘llab-quvvatlanmaydi'); return; }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+            const type = mediaRecorder?.mimeType || 'audio/mp4';
+            const blob = new Blob(audioChunks, { type });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const b64 = String(reader.result || '').split(',')[1];
+              if (!b64) { showError('AUDIO', 'Audio o‘qilmadi'); return; }
+              callGemini([
+                { text: "Foydalanuvchi o'zbek, rus yoki ingliz tilida gapirdi. Qisqa (1-2 gap) va samimiy javob bering. Salom bersa, salomlashing." },
+                { inline_data: { mime_type: type.split(';')[0], data: b64 } }
+              ]);
+            };
+            reader.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          robotBtn.classList.add('listening');
+          statusEl.textContent = 'Eshitmoqdaman... to‘xtatish uchun yana bosing';
+        } catch (e) { showError('MIC ERROR', e.message); }
+      }
+
+      function stopRec() {
+        isRecording = false;
+        robotBtn.classList.remove('listening');
+        try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch (e) { showError('STOP', e.message); }
+      }
+
+      robotBtn.onclick = () => (isRecording ? stopRec() : startRec());
+      function sendText() {
+        const v = textInput.value.trim();
+        if (!v) return;
+        textInput.value = '';
+        if (/salom|hello|привет/i.test(v)) waveRobot();
+        callGemini([{ text: v }]);
+      }
+      sendBtn.onclick = sendText;
+      textInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+      setTimeout(waveRobot, 800);
+    })();
+  </script>
+</body>
+</html>
