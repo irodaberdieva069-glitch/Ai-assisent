@@ -77,7 +77,7 @@
       font-size: 15px; color: #d1d1d6; background: var(--surface);
       border: 1px solid var(--border); border-radius: 16px;
       padding: 12px 16px; max-width: 680px; width: 100%; display: none;
-      text-align: left; line-height: 1.45;
+      text-align: left; line-height: 1.45; word-break: break-word;
     }
     .reply.show { display: block; }
     .quick {
@@ -94,7 +94,6 @@
       background: var(--accent2); color: #fff; border: none; border-radius: 999px;
       padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    /* Start Overlay */
     .overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.96);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -107,7 +106,6 @@
       padding: 18px 34px; font-size: 18px; font-weight: 800; cursor: pointer;
       box-shadow: 0 0 30px rgba(0, 210, 255, 0.45);
     }
-    /* Settings Modal */
     .modal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.8);
       display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px;
@@ -127,7 +125,6 @@
   </style>
 </head>
 <body>
-  <!-- Start Overlay -->
   <div id="overlay" class="overlay">
     <div style="font-size:26px;font-weight:800;">AI <span style="color:#00d2ff;">Assistant</span></div>
     <div style="color:#8e8e93;max-width:340px;font-size:14px;">
@@ -136,7 +133,6 @@
     <button id="startBtn" class="start-btn">Start Voice Control</button>
   </div>
 
-  <!-- Settings Modal -->
   <div id="settingsModal" class="modal">
     <div class="modal-card">
       <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
@@ -207,240 +203,7 @@
     const clearKeyBtn = document.getElementById('clearKeyBtn');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 
-    let langs = ['en-US', 'ru-RU'];
+    const langs = ['en-US', 'ru-RU'];
     let langIdx = 0;
     let sameTab = false;
     let recognition = null;
-    let isListening = false;
-
-    const getKey = () => localStorage.getItem('gemini_api_key') || '';
-    function updateKeyStatus() {
-      const k = getKey();
-      if (k) {
-        keyStatus.textContent = 'API kalit ulangan ✓';
-        keyStatus.className = 'badge-ok';
-      } else {
-        keyStatus.textContent = 'API kalit ulanmagan (faqat buyruqlar ishlaydi)';
-        keyStatus.className = 'badge-no';
-      }
-    }
-    updateKeyStatus();
-
-    settingsBtn.onclick = () => {
-      apiKeyInput.value = getKey();
-      updateKeyStatus();
-      settingsModal.classList.add('show');
-    };
-    closeSettingsBtn.onclick = () => settingsModal.classList.remove('show');
-    saveKeyBtn.onclick = () => {
-      const val = apiKeyInput.value.trim();
-      if (val) localStorage.setItem('gemini_api_key', val);
-      updateKeyStatus();
-      settingsModal.classList.remove('show');
-      showReply('Gemini API key saved on this device.');
-    };
-    clearKeyBtn.onclick = () => {
-      localStorage.removeItem('gemini_api_key');
-      apiKeyInput.value = '';
-      updateKeyStatus();
-    };
-
-    langBtn.onclick = () => {
-      langIdx = (langIdx + 1) % langs.length;
-      langBtn.textContent = langIdx === 0 ? 'EN' : 'RU';
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-        recognition = null;
-      }
-    };
-
-    tabModeBtn.onclick = () => {
-      sameTab = !sameTab;
-      tabModeBtn.textContent = sameTab ? 'Same Tab' : 'New Tab';
-      tabModeBtn.classList.toggle('active', sameTab);
-    };
-
-    document.querySelectorAll('[data-url]').forEach(btn => {
-      btn.onclick = () => openUrl(btn.dataset.url, btn.textContent);
-    });
-
-    function showReply(text) {
-      replyEl.textContent = text;
-      replyEl.classList.add('show');
-    }
-
-    function speak(text) {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = langs[langIdx];
-        u.rate = 1.02;
-        u.pitch = 1.0;
-        const voices = window.speechSynthesis.getVoices();
-        const pref = voices.find(v => v.lang.startsWith(langIdx === 0 ? 'en' : 'ru') && /Samantha|Daniel|Google|Enhanced/i.test(v.name))
-          || voices.find(v => v.lang.startsWith(langIdx === 0 ? 'en' : 'ru'));
-        if (pref) u.voice = pref;
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
-    }
-
-    function openUrl(url, label) {
-      showReply(`Opening ${label}...`);
-      speak(`Opening ${label}`);
-      if (sameTab) {
-        setTimeout(() => { window.location.href = url; }, 350);
-      } else {
-        const win = window.open(url, '_blank');
-        if (!win) {
-          showReply(`Pop-up blocked. Tap here: ${url}`);
-          window.location.href = url;
-        }
-      }
-    }
-
-    async function askGemini(prompt) {
-      const apiKey = getKey();
-      if (!apiKey) {
-        const msg = 'No API key set. Tap ⚙️ to add your Gemini API key, or say "Open YouTube".';
-        showReply(msg);
-        speak('Please add your Gemini API key in settings.');
-        return;
-      }
-      orb.className = 'orb thinking';
-      statusEl.textContent = 'Thinking...';
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Answer concisely in 1-2 short sentences: ${prompt}` }] }]
-            })
-          }
-        );
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response from Gemini.';
-        showReply(text);
-        speak(text);
-      } catch (err) {
-        showReply('Network or API key error. Check your key in ⚙️.');
-      } finally {
-        orb.className = 'orb';
-        statusEl.textContent = 'Tap orb to speak';
-      }
-    }
-
-    function handleCommand(raw) {
-      const cmd = raw.trim();
-      if (!cmd) return;
-      transcriptEl.textContent = cmd;
-      const lower = cmd.toLowerCase();
-
-      if (/\b(youtube|yutub|ютуб)\b/.test(lower)) {
-        const q = lower.replace(/open|youtube|yutub|ютуб|search|find/g, '').trim();
-        const url = q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` : 'https://youtube.com';
-        return openUrl(url, q ? `YouTube: ${q}` : 'YouTube');
-      }
-      if (/\b(github|гитхаб)\b/.test(lower)) return openUrl('https://github.com', 'GitHub');
-      if (/\b(telegram|телеграм)\b/.test(lower)) return openUrl('https://web.telegram.org', 'Telegram');
-      if (/\b(chatgpt|чатгпт)\b/.test(lower)) return openUrl('https://chatgpt.com', 'ChatGPT');
-      if (/\b(google|gugl|гугл)\b/.test(lower)) {
-        const q = lower.replace(/open|google|gugl|гугл|search|for/g, '').trim();
-        const url = q ? `https://www.google.com/search?q=${encodeURIComponent(q)}` : 'https://google.com';
-        return openUrl(url, q ? `Google: ${q}` : 'Google');
-      }
-      if (/\b(time|soat|время)\b/.test(lower)) {
-        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        showReply(`It is ${t}`);
-        return speak(`It is ${t}`);
-      }
-      return askGemini(cmd);
-    }
-
-    function initRecognition() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        statusEl.textContent = 'Speech API not supported';
-        return null;
-      }
-      const r = new SR();
-      r.lang = langs[langIdx];
-      r.interimResults = true;
-      r.continuous = false;
-
-      r.onstart = () => {
-        isListening = true;
-        orb.className = 'orb listening';
-        statusEl.textContent = 'Listening...';
-      };
-      r.onresult = (e) => {
-        let interim = '', finalStr = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
-          else interim += e.results[i][0].transcript;
-        }
-        transcriptEl.textContent = finalStr || interim;
-        if (finalStr.trim()) {
-          handleCommand(finalStr);
-        }
-      };
-      r.onerror = (e) => {
-        isListening = false;
-        orb.className = 'orb';
-        statusEl.textContent = e.error === 'not-allowed' ? 'Mic blocked — allow in Safari' : 'Tap orb to speak';
-      };
-      r.onend = () => {
-        isListening = false;
-        if (!orb.classList.contains('thinking')) {
-          orb.className = 'orb';
-          statusEl.textContent = 'Tap orb to speak';
-        }
-      };
-      return r;
-    }
-
-    function startListening() {
-      try {
-        if (!recognition) recognition = initRecognition();
-        if (!recognition) return;
-        recognition.lang = langs[langIdx];
-        recognition.start();
-      } catch (e) {
-        recognition = initRecognition();
-        try { recognition?.start(); } catch (_) {}
-      }
-    }
-
-    startBtn.onclick = () => {
-      overlay.classList.add('hidden');
-      startListening();
-    };
-    orbWrap.onclick = () => {
-      if (isListening) {
-        try { recognition.stop(); } catch (e) {}
-      } else {
-        startListening();
-      }
-    };
-    sendBtn.onclick = () => {
-      handleCommand(textInput.value);
-      textInput.value = '';
-    };
-    textInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        handleCommand(textInput.value);
-        textInput.value = '';
-      }
-    });
-
-    window.addEventListener('pageshow', () => {
-      if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
-      isListening = false;
-      orb.className = 'orb';
-      statusEl.textContent = 'Tap orb to speak';
-    });
-  </script>
-</body>
-</html>
