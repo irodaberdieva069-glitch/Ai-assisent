@@ -140,4 +140,103 @@
     }
     .modal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      display: none; align-items:
+      display: none; align-items: center; justify-content: center;
+      z-index: 120; padding: 20px;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px; width: 100%; max-width: 420px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-card input {
+      width: 100%; background: #000; border: 1px solid var(--border);
+      color: var(--text); padding: 12px; border-radius: 12px; font-size: 15px;
+    }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+    .badge-ok { color: var(--ok); font-size: 12px; }
+    .badge-no { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="settingsModal" class="modal">
+    <div class="modal-card">
+      <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
+      <div style="font-size:13px;color:#8e8e93;">
+        Yangi loyiha uchun olingan <code>AIza...</code> kalit faqat shu qurilmada saqlanadi.
+      </div>
+      <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+      <div id="keyStatus" class="badge-no">API kalit ulanmagan</div>
+      <div class="row">
+        <button id="clearKeyBtn" type="button" class="pill-btn" style="color:var(--danger);">O‘chirish</button>
+        <button id="closeSettingsBtn" type="button" class="pill-btn">Yopish</button>
+        <button id="saveKeyBtn" type="button" class="send-btn" style="padding:8px 16px;font-size:13px;">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">🤖 <span>AI Assistant</span></div>
+      <div style="display:flex;gap:8px;">
+        <button id="speakTestBtn" type="button" class="pill-btn">🔊 Ovoz</button>
+        <button id="settingsBtn" type="button" class="pill-btn">⚙️ API Key</button>
+      </div>
+    </div>
+
+    <div class="center">
+      <button id="robotBtn" type="button" class="robot-wrap" aria-label="Gapirish">
+        <div class="ring"></div>
+        <svg class="robot-svg" viewBox="0 0 120 120">
+          <line x1="60" y1="18" x2="60" y2="8" stroke="#00d2ff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="60" cy="7" r="4" fill="#00ffff"/>
+          <rect x="30" y="18" width="60" height="42" rx="18" fill="#e6f4f9" stroke="#00d2ff" stroke-width="2"/>
+          <rect x="37" y="25" width="46" height="27" rx="11" fill="#0b131e"/>
+          <circle cx="50" cy="38" r="5" fill="#00e5ff"/>
+          <circle cx="70" cy="38" r="5" fill="#00e5ff"/>
+          <path d="M52 46 Q60 51 68 46" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+          <rect x="38" y="64" width="44" height="32" rx="14" fill="#dcebf2" stroke="#00d2ff" stroke-width="2"/>
+          <rect x="50" y="74" width="20" height="8" rx="4" fill="#00d2ff"/>
+          <rect x="20" y="64" width="12" height="24" rx="6" fill="#cde3ed"/>
+          <g class="arm-r">
+            <rect x="88" y="60" width="12" height="26" rx="6" fill="#cde3ed"/>
+            <circle cx="94" cy="58" r="5" fill="#00e5ff"/>
+          </g>
+          <ellipse cx="60" cy="105" rx="18" ry="5" fill="rgba(0,210,255,0.45)"/>
+        </svg>
+      </button>
+
+      <div id="status" class="status">Robotni bosing va gapiring</div>
+      <div id="reply" class="reply"></div>
+      <div id="errorBox" class="error-box"></div>
+    </div>
+
+    <div class="bottom">
+      <div class="quick">
+        <button type="button" class="pill-btn" data-url="https://youtube.com">YouTube</button>
+        <button type="button" class="pill-btn" data-url="https://google.com">Google</button>
+        <button type="button" class="pill-btn" data-url="https://github.com">GitHub</button>
+        <button type="button" class="pill-btn" data-url="https://web.telegram.org">Telegram</button>
+        <button type="button" class="pill-btn" data-url="https://chatgpt.com">ChatGPT</button>
+      </div>
+      <div class="input-bar">
+        <input id="textInput" type="text" placeholder="Salom deb yozing yoki savol bering..." />
+        <button id="sendBtn" type="button" class="send-btn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const robotBtn = document.getElementById('robotBtn');
+      const statusEl = document.getElementById('status');
+      const replyEl = document.getElementById('reply');
+      const errorBox = document.getElementById('errorBox');
+      const textInput = document.getElementById('textInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const speakTestBtn = document.getElementById('speakTestBtn');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const keyStatus = document.getElementById('keyStatus');
+      const save
