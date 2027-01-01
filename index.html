@@ -280,56 +280,69 @@
         window.speechSynthesis.onvoiceschanged = loadVoices;
       }
 
-      function pickVoice(langPrefix) {
-        if (!voicesCache.length) loadVoices();
-        return (
-          voicesCache.find(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix)) ||
-          voicesCache.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) ||
-          voicesCache[0] ||
-          null
-        );
-      }
-
       function speakText(text) {
+        const clean = String(text || '').replace(/[^\p{L}\p{N}\s.,!?-]/gu, '').trim();
+        if (!clean) return;
+
         if (!('speechSynthesis' in window)) {
-          showError('TTS', 'Brauzer ovoz chiqarishni qo‘llamaydi');
+          showError('TTS', 'speechSynthesis umuman yo‘q (iOS/brauzer cheklovi)');
           return;
         }
-        try {
-          const clean = String(text || '').replace(/[^\p{L}\p{N}\s.,!?-]/gu, '').trim();
-          if (!clean) return;
 
-          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-            window.speechSynthesis.cancel();
-          }
+        try {
+          const synth = window.speechSynthesis;
+          const voices = synth.getVoices() || voicesCache || [];
+          synth.cancel();
 
           const isRu = /[а-яё]/i.test(clean);
           const isEn = /[a-z]{3,}/i.test(clean) && !/salom|rahmat|qalay|nima|qanday|tayyorman/i.test(clean);
-          const langPrefix = isRu ? 'ru' : (isEn ? 'en' : 'uz');
 
           const u = new SpeechSynthesisUtterance(clean);
-          const voice = pickVoice(langPrefix);
-          if (voice) {
-            u.voice = voice;
-            u.lang = voice.lang;
+          const targetPrefix = isRu ? 'ru' : (isEn ? 'en' : 'uz');
+          const chosen =
+            voices.find(v => (v.lang || '').toLowerCase().startsWith(targetPrefix)) ||
+            voices.find(v => (v.lang || '').toLowerCase().startsWith('en')) ||
+            voices[0] ||
+            null;
+
+          if (chosen) {
+            u.voice = chosen;
+            u.lang = chosen.lang;
           } else {
-            u.lang = isRu ? 'ru-RU' : (isEn ? 'en-US' : 'uz-UZ');
+            u.lang = isRu ? 'ru-RU' : 'en-US';
           }
-          u.rate = 1.0;
+
+          u.volume = 1;
+          u.rate = 1;
           u.pitch = 1.05;
-          u.onerror = e => showError('TTS', e.error || 'Ovoz xatosi');
+
+          let started = false;
+          u.onstart = () => {
+            started = true;
+            statusEl.textContent = 'Gapiryapti...';
+            clearError();
+          };
+          u.onend = () => {
+            statusEl.textContent = 'Robotni bosing va gapiring';
+          };
+          u.onerror = e => {
+            showError('TTS', (e && e.error) ? e.error : 'iPad TTS blokladi');
+          };
 
           currentUtterance = u;
+          synth.resume();
+          synth.speak(u);
+
           setTimeout(() => {
-            try {
-              window.speechSynthesis.resume();
-              window.speechSynthesis.speak(u);
-            } catch (err) {
-              showError('TTS', err.message);
+            if (!started && !synth.speaking) {
+              showError(
+                'TTS',
+                'Ovoz chiqmadi (voices=' + voices.length + '). iPad Settings > Accessibility > Spoken Content tekshiring.'
+              );
             }
-          }, 60);
-        } catch (e) {
-          showError('TTS', e.message);
+          }, 900);
+        } catch (err) {
+          showError('TTS', err.message || String(err));
         }
       }
 
