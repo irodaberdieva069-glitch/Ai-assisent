@@ -77,7 +77,7 @@
       font-size: 15px; color: #d1d1d6; background: var(--surface);
       border: 1px solid var(--border); border-radius: 16px;
       padding: 12px 16px; max-width: 680px; width: 100%; display: none;
-      text-align: left; line-height: 1.45;
+      text-align: left; line-height: 1.45; word-break: break-word;
     }
     .reply.show { display: block; }
     .quick {
@@ -94,7 +94,6 @@
       background: var(--accent2); color: #fff; border: none; border-radius: 999px;
       padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    /* Start Overlay */
     .overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.96);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -107,7 +106,6 @@
       padding: 18px 34px; font-size: 18px; font-weight: 800; cursor: pointer;
       box-shadow: 0 0 30px rgba(0, 210, 255, 0.45);
     }
-    /* Settings Modal */
     .modal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.8);
       display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px;
@@ -127,7 +125,6 @@
   </style>
 </head>
 <body>
-  <!-- Start Overlay -->
   <div id="overlay" class="overlay">
     <div style="font-size:26px;font-weight:800;">AI <span style="color:#00d2ff;">Assistant</span></div>
     <div style="color:#8e8e93;max-width:340px;font-size:14px;">
@@ -136,7 +133,6 @@
     <button id="startBtn" class="start-btn">Start Voice Control</button>
   </div>
 
-  <!-- Settings Modal -->
   <div id="settingsModal" class="modal">
     <div class="modal-card">
       <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
@@ -207,13 +203,15 @@
     const clearKeyBtn = document.getElementById('clearKeyBtn');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 
-    let langs = ['en-US', 'ru-RU'];
+    const langs = ['en-US', 'ru-RU'];
     let langIdx = 0;
     let sameTab = false;
     let recognition = null;
     let isListening = false;
+    let lastReplyText = '';
 
-    const getKey = () => localStorage.getItem('gemini_api_key') || '';
+    const getKey = () => (localStorage.getItem('gemini_api_key') || '').trim();
+
     function updateKeyStatus() {
       const k = getKey();
       if (k) {
@@ -265,23 +263,43 @@
     });
 
     function showReply(text) {
+      lastReplyText = text;
       replyEl.textContent = text;
       replyEl.classList.add('show');
     }
 
+    replyEl.onclick = () => {
+      if (lastReplyText) speak(lastReplyText);
+    };
+
     function speak(text) {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window) || !text) return;
       try {
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        if (synth.paused) synth.resume();
+
         const u = new SpeechSynthesisUtterance(text);
         u.lang = langs[langIdx];
-        u.rate = 1.02;
+        u.rate = 1.0;
         u.pitch = 1.0;
-        const voices = window.speechSynthesis.getVoices();
-        const pref = voices.find(v => v.lang.startsWith(langIdx === 0 ? 'en' : 'ru') && /Samantha|Daniel|Google|Enhanced/i.test(v.name))
-          || voices.find(v => v.lang.startsWith(langIdx === 0 ? 'en' : 'ru'));
-        if (pref) u.voice = pref;
-        window.speechSynthesis.speak(u);
+
+        const pickAndSpeak = () => {
+          const voices = synth.getVoices() || [];
+          const tag = langIdx === 0 ? 'en' : 'ru';
+          const pref =
+            voices.find(v => v.lang.toLowerCase().startsWith(tag) && /samantha|daniel|google|enhanced/i.test(v.name)) ||
+            voices.find(v => v.lang.toLowerCase().startsWith(tag));
+          if (pref) u.voice = pref;
+          synth.speak(u);
+        };
+
+        if ((synth.getVoices() || []).length === 0) {
+          synth.addEventListener('voiceschanged', pickAndSpeak, { once: true });
+          setTimeout(pickAndSpeak, 250);
+        } else {
+          pickAndSpeak();
+        }
       } catch (e) {}
     }
 
@@ -289,7 +307,7 @@
       showReply(`Opening ${label}...`);
       speak(`Opening ${label}`);
       if (sameTab) {
-        setTimeout(() => { window.location.href = url; }, 350);
+        setTimeout(() => { window.location.href = url; }, 250);
       } else {
         const win = window.open(url, '_blank');
         if (!win) {
@@ -302,30 +320,45 @@
     async function askGemini(prompt) {
       const apiKey = getKey();
       if (!apiKey) {
-        const msg = 'No API key set. Tap ⚙️ to add your Gemini API key, or say "Open YouTube".';
+        const msg = 'No API key set. Tap ⚙️ to add your Gemini API key.';
         showReply(msg);
-        speak('Please add your Gemini API key in settings.');
+        speak(msg);
         return;
       }
       orb.className = 'orb thinking';
       statusEl.textContent = 'Thinking...';
+
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastErr = '';
+
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Answer concisely in 1-2 short sentences: ${prompt}` }] }]
-            })
+        for (const model of models) {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `Answer concisely in 1-2 short sentences: ${prompt}` }] }]
+              })
+            }
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            lastErr = data?.error?.message || `HTTP ${res.status}`;
+            continue;
           }
-        );
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response from Gemini.';
-        showReply(text);
-        speak(text);
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) {
+            showReply(text);
+            speak(text);
+            return;
+          }
+          lastErr = 'Empty candidates';
+        }
+        showReply(`Gemini error: ${lastErr || 'No response'}`);
       } catch (err) {
-        showReply('Network or API key error. Check your key in ⚙️.');
+        showReply(`Network error: ${err?.message || 'check connection'}`);
       } finally {
         orb.className = 'orb';
         statusEl.textContent = 'Tap orb to speak';
