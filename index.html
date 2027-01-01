@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Voice Assistant</title>
+  <title>AI Assistant</title>
   <style>
     :root {
       --bg: #000000;
-      --surface: #0e0e14;
-      --border: #1f1f2a;
+      --surface: #111118;
+      --border: #242433;
       --accent: #00d2ff;
       --accent2: #007aff;
       --text: #f5f5f7;
@@ -18,170 +18,134 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; height: 100%; width: 100%;
+      margin: 0; padding: 0; min-height: 100%; width: 100%;
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-      overflow: hidden;
     }
     button { font-family: inherit; touch-action: manipulation; }
     .app {
       display: flex; flex-direction: column;
-      height: 100dvh; padding: 14px 16px;
-      justify-content: space-between; gap: 10px;
+      min-height: 100dvh; padding: 14px 16px;
+      justify-content: space-between; gap: 12px;
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
     }
-    .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .brand { font-size: 18px; font-weight: 800; }
     .brand span { color: var(--accent); }
-    .controls { display: flex; align-items: center; gap: 8px; }
     .pill-btn {
       background: var(--surface); border: 1px solid var(--border);
       color: var(--text); border-radius: 999px;
-      padding: 8px 13px; font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: 0.2s;
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer;
     }
-    .pill-btn:active { transform: scale(0.95); }
     .pill-btn.active {
       border-color: var(--accent); color: var(--accent);
-      background: rgba(0, 210, 255, 0.12);
+      background: rgba(0, 210, 255, 0.14);
     }
     .center {
       flex: 1; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 12px; text-align: center;
-      padding: 6px; overflow-y: auto;
+      gap: 14px; text-align: center; padding: 8px 0;
     }
-
-    /* Robot container & animations */
-    .robot-box {
-      position: relative; width: 180px; height: 180px;
+    .robot-wrap {
+      position: relative; width: 190px; height: 190px;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: transform 0.2s ease;
+      cursor: pointer; border: none; background: transparent;
     }
-    .robot-box:active { transform: scale(0.95); }
-    
+    .ring {
+      position: absolute; inset: 4px; border-radius: 50%;
+      border: 2px solid rgba(0, 210, 255, 0.22);
+      pointer-events: none;
+    }
+    .robot-wrap.listening .ring {
+      border-color: #ff453a;
+      animation: ringPulse 1s infinite ease-in-out;
+    }
+    .robot-wrap.thinking .ring {
+      border-color: #bf5af2;
+      animation: spin 1.4s infinite linear;
+    }
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(0.97); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 0.4; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     .robot-svg {
-      width: 140px; height: 140px;
-      filter: drop-shadow(0 0 25px rgba(0, 210, 255, 0.45));
-      animation: float 3s ease-in-out infinite;
+      width: 156px; height: 156px;
+      animation: floatY 2.8s ease-in-out infinite;
     }
-
-    /* Floating */
-    @keyframes float {
+    @keyframes floatY {
       0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
+      50% { transform: translateY(-8px); }
     }
-
-    /* Wave hand animation */
-    .robot-svg .arm-right {
-      transform-origin: 25px 50px;
+    .arm-r {
+      transform-origin: 90px 64px;
+      transition: transform 0.2s ease;
     }
-    .robot-svg.wave .arm-right {
-      animation: waveHand 1.2s ease-in-out 2;
+    .robot-wrap.wave .arm-r {
+      animation: waveAnim 1.1s ease-in-out 2;
     }
-    @keyframes waveHand {
+    @keyframes waveAnim {
       0%, 100% { transform: rotate(0deg); }
-      25% { transform: rotate(-45deg); }
-      50% { transform: rotate(-25deg); }
-      75% { transform: rotate(-45deg); }
+      30% { transform: rotate(-55deg); }
+      65% { transform: rotate(-15deg); }
     }
-
-    /* Eyes animations */
-    .robot-svg .eye { fill: #00d2ff; transition: all 0.2s; }
-    .robot-svg.thinking .eye {
-      animation: eyeThink 1.2s infinite linear;
-    }
-    @keyframes eyeThink {
-      0% { transform: scaleY(1); opacity: 0.9; }
-      50% { transform: scaleY(0.1); opacity: 0.4; }
-      100% { transform: scaleY(1); opacity: 0.9; }
-    }
-    .robot-svg.listening .eye {
-      animation: eyeListen 0.6s infinite ease-in-out alternate;
-    }
-    @keyframes eyeListen {
-      from { transform: scale(1); filter: drop-shadow(0 0 8px #00d2ff); }
-      to { transform: scale(1.15); filter: drop-shadow(0 0 16px #00ffff); }
-    }
-
-    /* Listening glow ring */
-    .glow-ring {
-      position: absolute; width: 170px; height: 170px;
-      border-radius: 50%; border: 2px dashed rgba(0, 210, 255, 0);
-      transition: all 0.3s; pointer-events: none;
-    }
-    .robot-box.listening .glow-ring {
-      border-color: rgba(255, 69, 58, 0.6);
-      animation: spinRing 2.5s infinite linear;
-      box-shadow: 0 0 35px rgba(255, 69, 58, 0.25);
-    }
-    .robot-box.thinking .glow-ring {
-      border-color: rgba(191, 90, 242, 0.6);
-      animation: spinRing 1.5s infinite linear;
-      box-shadow: 0 0 35px rgba(191, 90, 242, 0.25);
-    }
-    @keyframes spinRing {
-      from { transform: rotate(0deg) scale(1); }
-      to { transform: rotate(360deg) scale(1.06); }
-    }
-
     .status {
-      font-size: 13px; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700;
+      font-size: 12px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px; font-weight: 700;
     }
     .reply {
-      font-size: 15px; color: #f5f5f7;
+      font-size: 15px; color: var(--text);
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 16px; padding: 14px 16px;
-      max-width: 680px; width: 100%;
-      text-align: left; line-height: 1.5;
-      word-break: break-word; display: none;
+      max-width: 680px; width: 100%; text-align: left;
+      line-height: 1.5; display: none;
     }
     .reply.show { display: block; }
     .open-link {
       display: inline-block; margin-top: 10px;
-      background: var(--accent2); color: #fff;
-      text-decoration: none; padding: 8px 14px;
-      border-radius: 999px; font-size: 13px; font-weight: 700;
+      background: var(--accent2); color: #fff; text-decoration: none;
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
     }
     .error-box {
       font-size: 13px; color: #ffd4d1;
       background: rgba(255, 69, 58, 0.16);
       border: 1px solid rgba(255, 69, 58, 0.55);
       border-radius: 12px; padding: 10px 14px;
-      max-width: 680px; width: 100%;
-      text-align: left; line-height: 1.4;
-      word-break: break-word; display: none;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      max-width: 680px; width: 100%; text-align: left;
+      display: none; font-family: ui-monospace, monospace;
     }
     .error-box.show { display: block; }
+    .bottom { flex-shrink: 0; }
     .quick {
       display: flex; flex-wrap: wrap; gap: 8px;
       justify-content: center; margin-bottom: 10px;
     }
-    .input-bar { display: flex; gap: 8px; align-items: center; }
+    .input-bar { display: flex; gap: 8px; }
     .input-bar input {
       flex: 1; background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); border-radius: 999px;
-      padding: 12px 16px; font-size: 16px; outline: none;
+      color: var(--text); border-radius: 999px; padding: 12px 16px;
+      font-size: 16px; outline: none;
     }
     .send-btn {
       background: var(--accent2); color: #fff; border: none;
-      border-radius: 999px; padding: 12px 18px;
-      font-size: 15px; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 12px 18px; font-size: 15px;
+      font-weight: 700; cursor: pointer;
     }
     .modal {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
       display: none; align-items: center; justify-content: center;
       z-index: 120; padding: 20px;
     }
     .modal.show { display: flex; }
     .modal-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; padding: 20px;
-      width: 100%; max-width: 420px;
+      border-radius: 20px; padding: 20px; width: 100%; max-width: 420px;
       display: flex; flex-direction: column; gap: 12px;
     }
     .modal-card input {
@@ -197,9 +161,7 @@
   <div id="settingsModal" class="modal">
     <div class="modal-card">
       <div style="font-size:17px;font-weight:700;">Gemini API Settings</div>
-      <div style="font-size:13px;color:#8e8e93;">
-        API kalit faqat shu qurilmada (localStorage) saqlanadi.
-      </div>
+      <div style="font-size:13px;color:#8e8e93;">Kalit faqat shu qurilmada saqlanadi.</div>
       <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
       <div id="keyStatus" class="badge-no">API kalit ulanmagan</div>
       <div class="row">
@@ -213,25 +175,214 @@
   <div class="app">
     <div class="topbar">
       <div class="brand">🤖 <span>AI Assistant</span></div>
-      <div class="controls">
-        <button id="settingsBtn" type="button" class="pill-btn">⚙️ API Key</button>
-      </div>
+      <button id="settingsBtn" type="button" class="pill-btn">⚙️ API Key</button>
     </div>
 
     <div class="center">
-      <div id="robotBox" class="robot-box">
-        <div class="glow-ring"></div>
-        <svg id="robotSvg" class="robot-svg" viewBox="0 0 120 120">
-          <defs>
-            <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="60%" stop-color="#d4ebf2" />
-              <stop offset="100%" stop-color="#93cddc" />
-            </linearGradient>
-            <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#141923" />
-              <stop offset="100%" stop-color="#070a0f" />
-            </linearGradient>
-            <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#00ffff" />
-              <stop
+      <button id="robotBtn" type="button" class="robot-wrap" aria-label="Gapirish">
+        <div class="ring"></div>
+        <svg class="robot-svg" viewBox="0 0 120 120">
+          <line x1="60" y1="18" x2="60" y2="8" stroke="#00d2ff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="60" cy="7" r="4" fill="#00ffff"/>
+          <rect x="30" y="18" width="60" height="42" rx="18" fill="#e6f4f9" stroke="#00d2ff" stroke-width="2"/>
+          <rect x="37" y="25" width="46" height="27" rx="11" fill="#0b131e"/>
+          <circle cx="50" cy="38" r="5" fill="#00e5ff"/>
+          <circle cx="70" cy="38" r="5" fill="#00e5ff"/>
+          <path d="M52 46 Q60 51 68 46" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+          <rect x="38" y="64" width="44" height="32" rx="14" fill="#dcebf2" stroke="#00d2ff" stroke-width="2"/>
+          <rect x="50" y="74" width="20" height="8" rx="4" fill="#00d2ff"/>
+          <rect x="20" y="64" width="12" height="24" rx="6" fill="#cde3ed"/>
+          <g class="arm-r">
+            <rect x="88" y="60" width="12" height="26" rx="6" fill="#cde3ed"/>
+            <circle cx="94" cy="58" r="5" fill="#00e5ff"/>
+          </g>
+          <ellipse cx="60" cy="105" rx="18" ry="5" fill="rgba(0,210,255,0.45)"/>
+        </svg>
+      </button>
+
+      <div id="status" class="status">Robotni bosing va gapiring</div>
+      <div id="reply" class="reply"></div>
+      <div id="errorBox" class="error-box"></div>
+    </div>
+
+    <div class="bottom">
+      <div class="quick">
+        <button type="button" class="pill-btn" data-url="https://youtube.com">YouTube</button>
+        <button type="button" class="pill-btn" data-url="https://google.com">Google</button>
+        <button type="button" class="pill-btn" data-url="https://github.com">GitHub</button>
+        <button type="button" class="pill-btn" data-url="https://web.telegram.org">Telegram</button>
+        <button type="button" class="pill-btn" data-url="https://chatgpt.com">ChatGPT</button>
+      </div>
+      <div class="input-bar">
+        <input id="textInput" type="text" placeholder="Salom deb yozing yoki savol bering..." />
+        <button id="sendBtn" type="button" class="send-btn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const robotBtn = document.getElementById('robotBtn');
+      const statusEl = document.getElementById('status');
+      const replyEl = document.getElementById('reply');
+      const errorBox = document.getElementById('errorBox');
+      const textInput = document.getElementById('textInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const keyStatus = document.getElementById('keyStatus');
+      const saveKeyBtn = document.getElementById('saveKeyBtn');
+      const clearKeyBtn = document.getElementById('clearKeyBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let stream = null;
+      let isRecording = false;
+
+      window.onerror = (msg, src, line) => showError('JS', msg + (line ? ' :' + line : ''));
+
+      function showError(label, msg) {
+        errorBox.textContent = '[' + label + '] ' + (msg || 'Xato');
+        errorBox.classList.add('show');
+      }
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.classList.remove('show');
+      }
+      function waveRobot() {
+        robotBtn.classList.remove('wave');
+        void robotBtn.offsetWidth;
+        robotBtn.classList.add('wave');
+        setTimeout(() => robotBtn.classList.remove('wave'), 2300);
+      }
+      function detectUrl(text) {
+        const t = (text || '').toLowerCase();
+        if (/youtube|yutub/.test(t)) return { url: 'https://youtube.com', label: 'YouTube' };
+        if (/telegram/.test(t)) return { url: 'https://web.telegram.org', label: 'Telegram' };
+        if (/github/.test(t)) return { url: 'https://github.com', label: 'GitHub' };
+        if (/chatgpt/.test(t)) return { url: 'https://chatgpt.com', label: 'ChatGPT' };
+        if (/google|gugl/.test(t)) return { url: 'https://google.com', label: 'Google' };
+        return null;
+      }
+      function showReply(text) {
+        replyEl.innerHTML = '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        replyEl.appendChild(div);
+        const link = detectUrl(text);
+        if (link) {
+          const a = document.createElement('a');
+          a.href = link.url; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'open-link'; a.textContent = link.label + ' ↗';
+          replyEl.appendChild(a);
+        }
+        replyEl.classList.add('show');
+        if (/salom|hello|привет/i.test(text)) waveRobot();
+      }
+      function getKey() {
+        try { return (localStorage.getItem('gemini_api_key') || '').trim(); } catch (_) { return ''; }
+      }
+      function updateKeyStatus() {
+        const k = getKey();
+        keyStatus.textContent = k ? ('API kalit ulangan ✓ (' + k.slice(0, 6) + '...)') : 'API kalit ulanmagan!';
+        keyStatus.className = k ? 'badge-ok' : 'badge-no';
+        settingsBtn.classList.toggle('active', !!k);
+      }
+      updateKeyStatus();
+
+      settingsBtn.onclick = () => { apiKeyInput.value = getKey(); updateKeyStatus(); settingsModal.classList.add('show'); };
+      closeSettingsBtn.onclick = () => settingsModal.classList.remove('show');
+      saveKeyBtn.onclick = () => {
+        try {
+          const v = apiKeyInput.value.trim();
+          if (v) localStorage.setItem('gemini_api_key', v); else localStorage.removeItem('gemini_api_key');
+          updateKeyStatus(); settingsModal.classList.remove('show'); clearError();
+          showReply('Salom! Tayyorman 🤖'); waveRobot();
+        } catch (e) { showError('STORAGE', e.message); }
+      };
+      clearKeyBtn.onclick = () => { try { localStorage.removeItem('gemini_api_key'); } catch (_) {} apiKeyInput.value = ''; updateKeyStatus(); };
+
+      document.querySelectorAll('[data-url]').forEach(btn => {
+        btn.onclick = () => { const w = window.open(btn.dataset.url, '_blank'); if (!w) location.href = btn.dataset.url; };
+      });
+
+      async function callGemini(parts) {
+        clearError();
+        const key = getKey();
+        if (!key) { showError('API KEY', '⚙️ API Key tugmasini bosib kalit kiriting.'); return; }
+        robotBtn.classList.remove('listening');
+        robotBtn.classList.add('thinking');
+        statusEl.textContent = 'O‘ylamoqda...';
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        const errs = [];
+        try {
+          for (const m of models) {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts }] })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { errs.push(m + ': ' + ((data.error && data.error.message) || res.status)); continue; }
+            const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (out && out.trim()) { showReply(out.trim()); return; }
+            errs.push(m + ': Bo‘sh javob');
+          }
+          showError('GEMINI', errs.join(' | '));
+        } catch (e) { showError('NETWORK', e.message); }
+        finally { robotBtn.classList.remove('thinking'); statusEl.textContent = 'Robotni bosing va gapiring'; }
+      }
+
+      async function startRec() {
+        clearError();
+        if (!navigator.mediaDevices?.getUserMedia) { showError('MIC', 'Mikrofon qo‘llab-quvvatlanmaydi'); return; }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+            const type = mediaRecorder?.mimeType || 'audio/mp4';
+            const blob = new Blob(audioChunks, { type });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const b64 = String(reader.result || '').split(',')[1];
+              if (!b64) { showError('AUDIO', 'Audio o‘qilmadi'); return; }
+              callGemini([
+                { text: "Foydalanuvchi o'zbek, rus yoki ingliz tilida gapirdi. Qisqa (1-2 gap) javob bering. Salom bersa, salomlashing." },
+                { inline_data: { mime_type: type.split(';')[0], data: b64 } }
+              ]);
+            };
+            reader.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          robotBtn.classList.add('listening');
+          statusEl.textContent = 'Eshitmoqdaman... to‘xtatish uchun yana bosing';
+        } catch (e) { showError('MIC ERROR', e.message); }
+      }
+
+      function stopRec() {
+        isRecording = false;
+        robotBtn.classList.remove('listening');
+        try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch (e) { showError('STOP', e.message); }
+      }
+
+      robotBtn.onclick = () => (isRecording ? stopRec() : startRec());
+      function sendText() {
+        const v = textInput.value.trim();
+        if (!v) return;
+        textInput.value = '';
+        if (/salom|hello|привет/i.test(v)) waveRobot();
+        callGemini([{ text: v }]);
+      }
+      sendBtn.onclick = sendText;
+      textInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+      setTimeout(waveRobot, 800);
+    })();
+  </script>
+</body>
+</html>
